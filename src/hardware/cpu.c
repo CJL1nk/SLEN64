@@ -6,10 +6,14 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 cpu_t* cpu_init() {
 
     cpu_t* cpu = (cpu_t*) malloc(sizeof(cpu_t));
+
+    cpu->pc = 0;
+    cpu->rom = loadROM();
 
     cpu->instruction_cache = (uint8_t*) malloc(INSTRUCTION_CACHE_SIZE);
     cpu->data_cache = (uint8_t*) malloc(DATA_CACHE_SIZE);
@@ -21,6 +25,7 @@ void execute(cpu_t* cpu, const m_instruction_t* instruction) {
 
     switch (opcode(instruction)) {
         case 0b000000: { // non-immediate basic arithmetic/logical
+            uint8_t success = true;
             switch (funct(instruction)) {
                 case 0b100000: add(cpu, instruction); break;
                 case 0b100001: addu(cpu, instruction); break;
@@ -28,7 +33,11 @@ void execute(cpu_t* cpu, const m_instruction_t* instruction) {
                 case 0b100010: sub(cpu, instruction); break;
                 case 0b100011: subu(cpu, instruction); break;
                 case 0b100110: xor(cpu, instruction); break;
-                default: printf("Unimplemented funct: %d\n for opcode %d\n", funct(instruction), opcode(instruction));
+                //default: printf("Unimplemented funct: %d\n for opcode %d\n", funct(instruction), opcode(instruction)); success = false;
+            }
+
+            if (success) {
+                printf("Logical/arithmetic instruction successfully executed\n");
             }
             break;
         }
@@ -38,8 +47,30 @@ void execute(cpu_t* cpu, const m_instruction_t* instruction) {
         case 0b000100: beq(cpu, instruction); break;
         case 0b001110: xori(cpu, instruction); break;
 
-        default: printf("Unimplemented opcode: %d\n", opcode(instruction));
+        //default: printf("Unimplemented opcode: %d\n", opcode(instruction));
     }
+}
+
+uint8_t* loadROM() {
+    const int BUFFER_SIZE = 33554432;
+    uint8_t* bytes = (uint8_t*)malloc(BUFFER_SIZE);
+
+    FILE* file = fopen("../rom/zeldamajora.z64", "rb");
+
+    size_t bytesRead = fread(bytes, 1, BUFFER_SIZE, file);
+
+    fclose(file);
+
+    return bytes;
+}
+
+m_instruction_t fetch(cpu_t* cpu) {
+
+    uint32_t instruction;
+    memcpy(&instruction, &cpu->rom[cpu->pc], sizeof(instruction));
+    cpu->pc += sizeof(instruction);
+
+    return instruction;
 }
 
 uint8_t opcode(const m_instruction_t* instruction) {
@@ -76,6 +107,10 @@ uint16_t off(const m_instruction_t* instruction) { // Same thing as imm, just re
 
 m_register_t* reg_from(cpu_t* cpu, const uint8_t reg_idx) {
     return &cpu->registers[reg_idx];
+}
+
+m_register_t* cop_reg_from(cpu_t* cpu, const uint8_t reg_idx) {
+    return &cpu->cop0.registers[reg_idx];
 }
 
 /*

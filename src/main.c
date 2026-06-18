@@ -10,20 +10,10 @@
 int main() {
     cpu_t* cpu = cpu_init();
 
-    cpu->registers[5] = 3;
-    cpu->registers[6] = 5;
-
-    const m_instruction_t add_inst = 0b0000'0000'1010'0110'0000'0000'0010'0000;
-    const m_instruction_t addi_inst = 0b0010'0000'1100'0001'0000'0000'1001'0001;
-    const m_instruction_t addiu_inst = 0b0010'0100'1100'0010'0000'0000'1001'1101;
-    const m_instruction_t and_inst = 0b0000'0000'1010'0110'0010'0000'0010'0100;
-    const m_instruction_t sub_inst = 0b0000'0000'1010'0110'0010'1000'0010'0010;
-
-    execute(cpu, &add_inst);
-    execute(cpu, &addi_inst);
-    execute(cpu, &addiu_inst);
-    execute(cpu, &and_inst);
-    execute(cpu, &sub_inst);
+    while (true) {
+        m_instruction_t instruction = fetch(cpu);
+        execute(cpu, &instruction);
+    }
 
     printf("%lu\n", *reg_from(cpu, 0));
     printf("%lu\n", *reg_from(cpu, 1));

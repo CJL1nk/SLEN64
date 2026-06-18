@@ -18,14 +18,23 @@ typedef uint32_t m_instruction_t; // 32-bit wide instructions
 typedef uint64_t m_register_t;    // 64-bit wide registers
 typedef double m_fp_register_t;   // Whatever the fuck
 
+/**
+ * Coprocessor 0
+ */
 typedef struct {
     uint64_t registers[32];
 } cop0;
 
+/**
+ * Coprocessor 1, deals with floating point stuff
+ */
 typedef struct {
     uint64_t registers[16];
 } cop1;
 
+/**
+ * Struct containing all CPU parts
+ */
 typedef struct {
     m_register_t pc;
     m_register_t sp;
@@ -40,6 +49,8 @@ typedef struct {
 
     uint8_t* instruction_cache;
     uint8_t* data_cache;
+
+    uint8_t* rom;
 } cpu_t;
 
 /**
@@ -55,14 +66,70 @@ cpu_t* cpu_init();
  */
 inline void execute(cpu_t* cpu, const m_instruction_t* instruction);
 
-inline uint8_t opcode(const m_instruction_t* instruction);
-inline uint8_t rs(const m_instruction_t* instruction);
-inline uint8_t rt(const m_instruction_t* instruction);
-inline uint8_t rd(const m_instruction_t* instruction);
-inline uint8_t shamt(const m_instruction_t* instruction);
-inline uint8_t funct(const m_instruction_t* instruction);
-inline uint16_t imm(const m_instruction_t* instruction);
+uint8_t* loadROM();
 
+inline m_instruction_t fetch(cpu_t* cpu);
+
+/**
+ * Returns opcode of given instruction
+ * @param instruction Instruction to retrieve opcode from
+ * @return Opcode of given instruction
+ */
+inline uint8_t opcode(const m_instruction_t* instruction);
+/**
+ * Returns source register index of given instruction
+ * Modification of the returned value will NOT modify the value within the register.
+ * @param instruction Instruction to retrieve source register from
+ * @return Source register index of given instruciton
+ */
+inline uint8_t rs(const m_instruction_t* instruction);
+/**
+ * Returns target register index of given instruction.
+ * Modification of the returned value will NOT modify the value within the register.
+ * @param instruction Instruction to retrieve target register from
+ * @return Target register index of given instruciton
+ */
+inline uint8_t rt(const m_instruction_t* instruction);
+/**
+ * Returns destination register index of given instruction
+ * Modification of the returned value will NOT modify the value within the register.
+ * @param instruction Instruction to retrieve destination register from
+ * @return Destination register index of given instruciton
+ */
+inline uint8_t rd(const m_instruction_t* instruction);
+/**
+ * Returns shift amount of given instruction
+ * @param instruction Instruction to retrieve shift amount from
+ * @return Shift amount of given instruciton
+ */
+inline uint8_t shamt(const m_instruction_t* instruction);
+/**
+ * Returns function code of given instruction
+ * @param instruction Instruction to retrieve function code from
+ * @return Function code of given instruction
+ */
+inline uint8_t funct(const m_instruction_t* instruction);
+/**
+ * Returns immediate value of given instruction
+ * @param instruction Instruction to retrieve immediate value from
+ * @return Immediate value of given instruction
+ */
+inline uint16_t imm(const m_instruction_t* instruction);
+/**
+ * Returns offset value of given instruction.
+ * This is functionally the same as imm(), but is renamed to make intent more clear
+ * @param instruction Instruction to retrieve offset value from
+ * @return Offset value of given instruction
+ */
+inline uint16_t off(const m_instruction_t* instruction);
+
+/**
+ * Returns a pointer to a given register within a given cpu.
+ * When dereferenced, this allows you to modify the value within a register itself.
+ * @param cpu CPU to retrieve register from
+ * @param reg_idx Register index to retrieve pointer of
+ * @return Pointer to a given register
+ */
 inline m_register_t* reg_from(cpu_t* cpu, uint8_t reg_idx);
 
 /*
@@ -70,12 +137,42 @@ inline m_register_t* reg_from(cpu_t* cpu, uint8_t reg_idx);
  * TODO: Fix BEQ and other instructions that need it
  */
 
+/**
+ * Performs signed addition on the registers given within the instruction and updates registers accordingly
+ * @param cpu CPU to execute instruction on
+ * @param instruction add instruction to execute
+ */
 inline void add(cpu_t* cpu, const m_instruction_t* instruction);
+/**
+ * Performs signed addition on the registers given within the instruction and an immediate value then updates registers accordingly
+ * @param cpu CPU to execute instruction on
+ * @param instruction addi instruction to execute
+ */
 inline void addi(cpu_t* cpu, const m_instruction_t* instruction);
+/**
+ * Performs unsigned addition on the registers given within the instruction and an immediate value then updates registers accordingly
+ * @param cpu CPU to execute instruction on
+ * @param instruction addiu instruction to execute
+ */
 inline void addiu(cpu_t* cpu, const m_instruction_t* instruction);
+/**
+ * Performs unsigned addition on the registers given within the instruction and updates registers accordingly
+ * @param cpu CPU to execute instruction on
+ * @param instruction addu instruction to execute
+ */
 inline void addu(cpu_t* cpu, const m_instruction_t* instruction);
 
+/**
+ * Performs a bitwise AND operation on the registers given within the instruction and updates registers accordingly
+ * @param cpu CPU to execute instruction on
+ * @param instruction and instruction to execute
+ */
 inline void and(cpu_t* cpu, const m_instruction_t* instruction);
+/**
+ * Performs a bitwise AND operation on the registers given within the instruction and an immediate value then updates registers accordingly
+ * @param cpu CPU to execute instruction on
+ * @param instruction andi instruction to execute
+ */
 inline void andi(cpu_t* cpu, const m_instruction_t* instruction);
 
 // TODO: BCzF
@@ -86,10 +183,30 @@ inline void andi(cpu_t* cpu, const m_instruction_t* instruction);
 inline void beq(cpu_t* cpu, const m_instruction_t* instruction);
 inline void beql(cpu_t* cpu, const m_instruction_t* instruction);
 
+/**
+ * Performs signed subtraction on the registers given within the instruction and updates registers accordingly
+ * @param cpu CPU to execute instruction on
+ * @param instruction sub instruction to execute
+ */
 inline void sub(cpu_t* cpu, const m_instruction_t* instruction);
+/**
+ * Performs unsigned subtraction on the registers given within the instruction and updates registers accordingly
+ * @param cpu CPU to execute instruction on
+ * @param instruction subu instruction to execute
+ */
 inline void subu(cpu_t* cpu, const m_instruction_t* instruction);
 
+/**
+ * Performs a bitwise XOR operation on the registers given within the instruction and updates registers accordingly
+ * @param cpu CPU to execute instruction on
+ * @param instruction xor instruction to execute
+ */
 inline void xor(cpu_t* cpu, const m_instruction_t* instruction);
+/**
+ * Performs a bitwise XOR operation on the registers given within the instruction and an immediate value then updates registers accordingly
+ * @param cpu CPU to execute instruction on
+ * @param instruction xori instruction to execute
+ */
 inline void xori(cpu_t* cpu, const m_instruction_t* instruction);
 
 #endif //SLEN64_CPU_H
