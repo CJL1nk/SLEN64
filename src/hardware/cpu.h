@@ -181,7 +181,20 @@ inline void andi(cpu_t* cpu, const m_instruction_t* instruction);
 // TODO: BCzT
 // TODO: BCzTL
 
+/**
+ * Branches to an offset specified within the instruction and executes the delay slot instruction (instruction after beq)
+ * @param cpu CPU to execute instruction on
+ * @param instruction beq instruction to execute
+ * @return True if executed, false if not
+ */
 inline uint8_t beq(cpu_t* cpu, const m_instruction_t* instruction);
+/**
+ * Branches to an offset specified within the instruction and executes the delay slot instruction (instruction after beq).
+ * Ignores delay slot instruction if false
+ * @param cpu CPU to execute instruction on
+ * @param instruction beq instruction to execute
+ * @return True if executed, false if not
+ */
 inline uint8_t beql(cpu_t* cpu, const m_instruction_t* instruction);
 
 /**

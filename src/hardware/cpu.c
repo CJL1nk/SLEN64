@@ -128,7 +128,6 @@ m_register_t* cop1_reg_from(cpu_t* cpu, const uint8_t reg_idx) {
 
 /*
  * CPU operations
- * TODO: Fix BEQ and other instructions that need it
  * TODO: Verify correctness of all mult instructions
  */
 
