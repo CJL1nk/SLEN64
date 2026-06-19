@@ -33,10 +33,11 @@ typedef struct {
 } cop1;
 
 /**
- * Struct containing all CPU parts
+ * Struct containing all CPU components
  */
 typedef struct {
-    m_register_t pc;
+    m_register_t pc;   // Current instruction addr
+    m_register_t next; // Next instruction addr
     m_register_t sp;
     m_register_t hi;
     m_register_t lo;
@@ -50,7 +51,7 @@ typedef struct {
     uint8_t* instruction_cache;
     uint8_t* data_cache;
 
-    uint8_t* rom;
+    m_instruction_t* rom;
 } cpu_t;
 
 /**
@@ -68,7 +69,7 @@ inline void execute(cpu_t* cpu, const m_instruction_t* instruction);
 
 uint8_t* loadROM();
 
-inline m_instruction_t fetch(cpu_t* cpu);
+inline m_instruction_t fetch(const cpu_t* cpu);
 
 /**
  * Returns opcode of given instruction
@@ -180,8 +181,61 @@ inline void andi(cpu_t* cpu, const m_instruction_t* instruction);
 // TODO: BCzT
 // TODO: BCzTL
 
-inline void beq(cpu_t* cpu, const m_instruction_t* instruction);
-inline void beql(cpu_t* cpu, const m_instruction_t* instruction);
+inline uint8_t beq(cpu_t* cpu, const m_instruction_t* instruction);
+inline uint8_t beql(cpu_t* cpu, const m_instruction_t* instruction);
+
+/**
+ * Performs 64-bit signed multiplication on the registers given within the instruction and updates registers accordingly
+ * @param cpu CPU to execute instruction on
+ * @param instruction subu instruction to execute
+ */
+void dmult(cpu_t* cpu, const m_instruction_t* instruction);
+/**
+ * Performs 64-bit unsigned multiplication on the registers given within the instruction and updates registers accordingly
+ * @param cpu CPU to execute instruction on
+ * @param instruction subu instruction to execute
+ */
+void dmultu(cpu_t* cpu, const m_instruction_t* instruction);
+
+/**
+ * Moves the value from the given CPU high register to rd
+ * @param cpu CPU to execute instruction on
+ * @param instruction mfhi instruction to execute
+ */
+void mfhi(cpu_t* cpu, const m_instruction_t* instruction);
+/**
+ * Moves the value from the given CPU low register to rd
+ * @param cpu CPU to execute instruction on
+ * @param instruction mfhi instruction to execute
+ */
+void mflo(cpu_t* cpu, const m_instruction_t* instruction);
+// TODO: MTC0
+// TODO: MTCz
+/**
+ * Moves the value from rs to the CPU high register
+ * @param cpu CPU to execute instruction on
+ * @param instruction mthi instruction to execute
+ */
+void mthi(cpu_t* cpu, const m_instruction_t* instruction);
+/**
+ * Moves the value from rs to the CPU low register
+ * @param cpu CPU to execute instruction on
+ * @param instruction mthi instruction to execute
+ */
+void mtlo(cpu_t* cpu, const m_instruction_t* instruction);
+
+/**
+ * Performs signed multiplication on the registers given within the instruction and updates registers accordingly
+ * @param cpu CPU to execute instruction on
+ * @param instruction mult instruction to execute
+ */
+void mult(cpu_t* cpu, const m_instruction_t* instruction);
+/**
+ * Performs unsigned multiplication on the registers given within the instruction and updates registers accordingly
+ * @param cpu CPU to execute instruction on
+ * @param instruction subu instruction to execute
+ */
+inline void multu(cpu_t* cpu, const m_instruction_t* instruction);
 
 /**
  * Performs signed subtraction on the registers given within the instruction and updates registers accordingly
