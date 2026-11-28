@@ -111,9 +111,9 @@ inline uint8_t shamt(const m_instruction_t* instruction);
  */
 inline uint8_t funct(const m_instruction_t* instruction);
 /**
- * Returns immediate value of given instruction
+ * Returns 16-bit immediate value of given instruction
  * @param instruction Instruction to retrieve immediate value from
- * @return Immediate value of given instruction
+ * @return 16-bit immediate value of given instruction
  */
 inline uint16_t imm(const m_instruction_t* instruction);
 /**
@@ -135,7 +135,9 @@ inline m_register_t* reg(cpu_t* cpu, uint8_t reg_idx);
 
 /*
  * CPU INSTRUCTIONS =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
- * TODO: Verify correctness of all mult instructions and verify BEQ
+ * TODO: Verify correctness of all mult instruction
+ * TODO: Verify correctness of delay slot logic (BEQ)
+ * TODO: Fix SUB and SUBU as (INT32_MIN - 1) is undefined behavior. Same with double-word operations
  */
 
 // ALU Immediate Instructions =-=-=-=-=-=-=-=-=-==-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
@@ -155,13 +157,13 @@ inline void addiu(cpu_t* cpu, const m_instruction_t* instruction);
 /**
  * Compares signed rs < immediate, if true, then sets rd to 1. Otherwise sets rt to 0
  * @param cpu CPU to execute instruction on
- * @param instruction subu instruction to execute
+ * @param instruction slti instruction to execute
  */
 void slti(cpu_t* cpu, const m_instruction_t* instruction);
 /**
  * Compares unsigned rs < immediate, if true, then sets rd to 1. Otherwise sets rt to 0
  * @param cpu CPU to execute instruction on
- * @param instruction subu instruction to execute
+ * @param instruction sltiu instruction to execute
  */
 inline void sltiu(cpu_t* cpu, const m_instruction_t* instruction);
 /**
@@ -173,7 +175,7 @@ inline void andi(cpu_t* cpu, const m_instruction_t* instruction);
 /**
  * Performs a bitwise OR operation on rs and immediate value and stores the result in rt
  * @param cpu CPU to execute instruction on
- * @param instruction andi instruction to execute
+ * @param instruction ori instruction to execute
  */
 inline void ori(cpu_t* cpu, const m_instruction_t* instruction);
 /**
@@ -185,13 +187,13 @@ inline void xori(cpu_t* cpu, const m_instruction_t* instruction);
 /**
  * Sign-extends the 16-bit immediate to 64 bits, and adds it to register rs. Stores the 64-bit result to register rt
  * @param cpu CPU to execute instruction on
- * @param instruction addi instruction to execute
+ * @param instruction daddi instruction to execute
  */
 inline void daddi(cpu_t* cpu, const m_instruction_t* instruction);
 /**
  * Sign-extends the 16-bit immediate to 64 bits, and adds it to register rs. Stores the 64-bit result to register rt
  * @param cpu CPU to execute instruction on
- * @param instruction addi instruction to execute
+ * @param instruction daddiu instruction to execute
  */
 inline void daddiu(cpu_t* cpu, const m_instruction_t* instruction);
 
@@ -225,13 +227,13 @@ inline void subu(cpu_t* cpu, const m_instruction_t* instruction);
 /**
  * Compares signed rs < rt, if true, then sets rd to 1. Otherwise sets rd to 0
  * @param cpu CPU to execute instruction on
- * @param instruction subu instruction to execute
+ * @param instruction slt instruction to execute
  */
 inline void slt(cpu_t* cpu, const m_instruction_t* instruction);
 /**
  * Compares unsigned rs < rt, if true, then sets rd to 1. Otherwise sets rd to 0
  * @param cpu CPU to execute instruction on
- * @param instruction subu instruction to execute
+ * @param instruction sltu instruction to execute
  */
 inline void sltu(cpu_t* cpu, const m_instruction_t* instruction);
 /**
@@ -243,45 +245,155 @@ inline void and(cpu_t* cpu, const m_instruction_t* instruction);
 /**
  * Performs a bitwise OR operation on rs and rt and stores the result in rd
  * @param cpu CPU to execute instruction on
- * @param instruction and instruction to execute
+ * @param instruction or instruction to execute
  */
 inline void or(cpu_t* cpu, const m_instruction_t* instruction);
 /**
  * Performs a bitwise XOR operation on rs and rt and stores the result in rd
  * @param cpu CPU to execute instruction on
- * @param instruction and instruction to execute
+ * @param instruction xor instruction to execute
  */
 inline void xor(cpu_t* cpu, const m_instruction_t* instruction);
 /**
  * Performs a bitwise NOR operation on rs and rt and stores the result in rd
  * @param cpu CPU to execute instruction on
- * @param instruction and instruction to execute
+ * @param instruction nor instruction to execute
  */
 inline void nor(cpu_t* cpu, const m_instruction_t* instruction);
 /**
  * Adds the contents of registers rs and rt, and stores the 64-bit result to register rd.
  * @param cpu CPU to execute instruction on
- * @param instruction addi instruction to execute
+ * @param instruction dadd instruction to execute
  */
 inline void dadd(cpu_t* cpu, const m_instruction_t* instruction);
 /**
  * Adds the unsigned contents of registers rs and rt, and stores the 64-bit unsigned result to register rd.
  * @param cpu CPU to execute instruction on
- * @param instruction addi instruction to execute
+ * @param instruction daddu instruction to execute
  */
 inline void daddu(cpu_t* cpu, const m_instruction_t* instruction);
 /**
  * Subtracts the contents of register rt from register rs (rt - rs), and stores the 64-bit result to register rd.
  * @param cpu CPU to execute instruction on
- * @param instruction addi instruction to execute
+ * @param instruction dsub instruction to execute
  */
 inline void dsub(cpu_t* cpu, const m_instruction_t* instruction);
 /**
  * Subtracts the unsigned contents of register rt from register rs (rt - rs), and stores the unsigned 64-bit result to register rd.
  * @param cpu CPU to execute instruction on
- * @param instruction addi instruction to execute
+ * @param instruction dsubu instruction to execute
  */
 inline void dsubu(cpu_t* cpu, const m_instruction_t* instruction);
+
+// Shift Instructions =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
+
+/**
+ * Shifts the contents of register rt sa bits to the left, and inserts 0 to the low-order bits.
+ * @param cpu CPU to execute instruction on
+ * @param instruction sll instruction to execute
+ */
+void sll(cpu_t* cpu, const m_instruction_t* instruction);
+/**
+ * Shifts the contents of register rt sa bits to the right, and inserts 0 to the high-order bits.
+ * @param cpu CPU to execute instruction on
+ * @param instruction srl instruction to execute
+ */
+void srl(cpu_t* cpu, const m_instruction_t* instruction);
+/**
+ * Shifts the contents of register rt sa bits to the right, and sign-extends the high-order bits.
+ * @param cpu CPU to execute instruction on
+ * @param instruction sra instruction to execute
+ */
+void sra(cpu_t* cpu, const m_instruction_t* instruction);
+/**
+ * Shifts the contents of register rt to the left and inserts 0 to the low-order bits.
+ * The number of bits by which the register contents are to be shifted is specified by the low-order 5 bits of register rs.
+ * @param cpu CPU to execute instruction on
+ * @param instruction sllv instruction to execute
+ */
+void sllv(cpu_t* cpu, const m_instruction_t* instruction);
+/**
+ * Shifts the contents of register rt to the right and inserts 0 to the high-order bits.
+ * The number of bits by which the register contents are to be shifted is specified by the low-order 5 bits of register rs.
+ * @param cpu CPU to execute instruction on
+ * @param instruction srlv instruction to execute
+ */
+void srlv(cpu_t* cpu, const m_instruction_t* instruction);
+/**
+ * Shifts the contents of register rt to the right and sign-extends the high-order bits.
+ * The number of bits by which the register contents are to be shifted is specified by the low-order 5 bits of register rs.
+ * @param cpu CPU to execute instruction on
+ * @param instruction srav instruction to execute
+ */
+void srav(cpu_t* cpu, const m_instruction_t* instruction);
+/**
+ * Shifts the contents of register rt sa bits to the left, and inserts 0 to the low-order bits.
+ * Stores the 64-bit result to register rd.
+ * @param cpu CPU to execute instruction on
+ * @param instruction dsll instruction to execute
+ */
+void dsll(cpu_t* cpu, const m_instruction_t* instruction);
+/**
+ * Shifts the contents of register rt sa bits to the right, and inserts 0 to the high-order bits.
+ * Stores the 64-bit result to register rd.
+ * @param cpu CPU to execute instruction on
+ * @param instruction dsrl instruction to execute
+ */
+void dsrl(cpu_t* cpu, const m_instruction_t* instruction);
+/**
+ * Shifts the contents of register rt sa bits to the right, and sign-extends the high-order bits.
+ * Stores the 64-bit result to register rd.
+ * @param cpu CPU to execute instruction on
+ * @param instruction dsra instruction to execute
+ */
+void dsra(cpu_t* cpu, const m_instruction_t* instruction);
+/**
+ * Shifts the contents of register rt to the left, and inserts 0 to the low-order bits.
+ * The number of bits by which the register contents are to be shifted is specified by the low-order 6 bits of register rs.
+ * Stores the 64-bit result and stores it to register rd.
+ * @param cpu CPU to execute instruction on
+ * @param instruction dsllv instruction to execute
+ */
+void dsllv(cpu_t* cpu, const m_instruction_t* instruction);
+/**
+ * Shifts the contents of register rt to the right, and inserts 0 to the high-order bits.
+ * The number of bits by which the register contents are to be shifted is specified by the low-order 6 bits of register rs.
+ * Stores the 64-bit result and stores it to register rd.
+ * @param cpu CPU to execute instruction on
+ * @param instruction dslrv instruction to execute
+ */
+void dsrlv(cpu_t* cpu, const m_instruction_t* instruction);
+/**
+ * Shifts the contents of register rt to the right, and sign-extends the high-order bits.
+ * The number of bits by which the register contents are to be shifted is specified by the low-order 6 bits of register rs.
+ * Sign-extends the 64-bit result and stores it to register rd.
+ * @param cpu CPU to execute instruction on
+ * @param instruction dsrav instruction to execute
+ */
+void dsrav(cpu_t* cpu, const m_instruction_t* instruction);
+/**
+ * Shifts the contents of register rt 32+sa bits to the left, and inserts 0 to the low-order bits.
+ * Stores the 64-bit result to register rd
+ * @param cpu CPU to execute instruction on
+ * @param instruction dsll32 instruction to execute
+ */
+void dsll32(cpu_t* cpu, const m_instruction_t* instruction);
+/**
+ * Shifts the contents of register rt 32+sa bits to the right, and inserts 0 to the high-order bits.
+ * Stores the 64-bit result to register rd
+ * @param cpu CPU to execute instruction on
+ * @param instruction dsrl32 instruction to execute
+ */
+void dsrl32(cpu_t* cpu, const m_instruction_t* instruction);
+/**
+ * Shifts the contents of register rt 32+sa bits to the right, and sign-extends the high-order bits.
+ * Stores the 64-bit result to register rd.
+ * @param cpu CPU to execute instruction on
+ * @param instruction dsra32 instruction to execute
+ */
+void dsra32(cpu_t* cpu, const m_instruction_t* instruction);
+
+// Multiply/Divide Instructions =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 
 
 void j(cpu_t* cpu, const m_instruction_t* instruction);

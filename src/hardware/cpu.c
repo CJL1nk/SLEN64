@@ -35,10 +35,14 @@ void execute(cpu_t* cpu, const m_instruction_t* instruction) {
                 case 0b100011: subu(cpu, instruction); break;
                 // slt
                 // sltu
+                case 0b100100: and(cpu, instruction); break;
                 // or
                 case 0b100110: xor(cpu, instruction); break;
                 // nor
-                case 0b100100: and(cpu, instruction); break;
+                // dadd
+                // daddu
+                // dsub
+                // dsubu
                 case 0b010000: mfhi(cpu, instruction); break;
                 case 0b010010: mflo(cpu, instruction); break;
                 case 0b010001: mthi(cpu, instruction); break;
@@ -51,8 +55,15 @@ void execute(cpu_t* cpu, const m_instruction_t* instruction) {
             break;
         }
         case 0b001000: addi(cpu, instruction); printf("execute addi : %lb\n", *instruction); break;
-        case 0b001100: andi(cpu, instruction); break;
         case 0b001001: addiu(cpu, instruction); break;
+        case 0b001100: andi(cpu, instruction); break;
+        // slti
+        // sltiu
+        // andi
+        // ori
+        // xori
+        // daddi
+        // daddiu
         case 0b000100: branch = beq(cpu, instruction); printf("execute beq : %lb\n", *instruction); break;
         case 0b010100: branch = beql(cpu, instruction); printf("execute beql : %lb\n", *instruction); break;
         case 0b001110: xori(cpu, instruction); break;
@@ -134,9 +145,9 @@ m_register_t* cop1_reg_from(cpu_t* cpu, const uint8_t reg_idx) {
 
 /*
  * CPU INSTRUCTIONS =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
-* TODO: Verify correctness of all mult instruction
-* TODO: Verify correctness of delay slot logic (BEQ)
-* TODO: Fix SUB and SUBU as (INT32_MIN - 1) is undefined behavior. Same with double-word operations
+ * TODO: Verify correctness of all mult instruction
+ * TODO: Verify correctness of delay slot logic (BEQ)
+ * TODO: Fix SUB and SUBU as (INT32_MIN - 1) is undefined behavior. Same with double-word operations
  */
 
 // ALU Immediate Instructions =-=-=-=-=-=-=-=-=-==-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
@@ -255,7 +266,90 @@ void dsubu(cpu_t* cpu, const m_instruction_t* instruction) {
 
 // Shift Instructions =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 
+// This stands for super lovely lady
+// A reference to my girlfriend
+void sll(cpu_t* cpu, const m_instruction_t* instruction) {
+    const uint32_t result = (uint32_t)*reg(cpu, rt(instruction)) << shamt(instruction);
+    *reg(cpu, rd(instruction)) = result;
+}
 
+void srl(cpu_t* cpu, const m_instruction_t* instruction) {
+    const uint32_t result = (uint32_t)*reg(cpu, rt(instruction)) >> shamt(instruction);
+    *reg(cpu, rd(instruction)) = result;
+}
+
+void sra(cpu_t* cpu, const m_instruction_t* instruction) {
+    const int32_t result = (int32_t)*reg(cpu, rt(instruction)) >> shamt(instruction);
+    *reg(cpu, rd(instruction)) = (uint32_t)result;
+}
+
+void sllv(cpu_t* cpu, const m_instruction_t* instruction) {
+    const uint8_t shift = (uint8_t)*reg(cpu, rs(instruction)) & 0x1F;
+    const uint32_t result = (uint32_t)*reg(cpu, rt(instruction)) << shift;
+    *reg(cpu, rd(instruction)) = result;
+}
+
+void srlv(cpu_t* cpu, const m_instruction_t* instruction) {
+    const uint8_t shift = (uint8_t)*reg(cpu, rs(instruction)) & 0x1F;
+    const uint32_t result = (uint32_t)*reg(cpu, rt(instruction)) >> shift;
+    *reg(cpu, rd(instruction)) = result;
+}
+
+void srav(cpu_t* cpu, const m_instruction_t* instruction) {
+    const uint8_t shift = (uint8_t)*reg(cpu, rs(instruction)) & 0x1F;
+    const int32_t result = (int32_t)*reg(cpu, rt(instruction)) >> shift;
+    *reg(cpu, rd(instruction)) = (uint32_t)result;
+}
+
+void dsll(cpu_t* cpu, const m_instruction_t* instruction) {
+    const uint64_t result = *reg(cpu, rt(instruction)) << shamt(instruction);
+    *reg(cpu, rd(instruction)) = result;
+}
+
+void dsrl(cpu_t* cpu, const m_instruction_t* instruction) {
+    const uint64_t result = *reg(cpu, rt(instruction)) >> shamt(instruction);
+    *reg(cpu, rd(instruction)) = result;
+}
+
+void dsra(cpu_t* cpu, const m_instruction_t* instruction) {
+    const int64_t result = (int64_t)*reg(cpu, rt(instruction)) >> shamt(instruction);
+    *reg(cpu, rd(instruction)) = (uint64_t)result;
+}
+
+void dsllv(cpu_t* cpu, const m_instruction_t* instruction) {
+    const uint8_t shift = (uint8_t)*reg(cpu, rs(instruction)) & 0x3F;
+    const uint64_t result = *reg(cpu, rt(instruction)) << shift;
+    *reg(cpu, rd(instruction)) = result;
+}
+
+void dsrlv(cpu_t* cpu, const m_instruction_t* instruction) {
+    const uint8_t shift = (uint8_t)*reg(cpu, rs(instruction)) & 0x3F;
+    const uint64_t result = *reg(cpu, rt(instruction)) >> shift;
+    *reg(cpu, rd(instruction)) = result;
+}
+
+void dsrav(cpu_t* cpu, const m_instruction_t* instruction) {
+    const uint8_t shift = (uint8_t)*reg(cpu, rs(instruction)) & 0x3F;
+    const int64_t result = (int64_t)*reg(cpu, rt(instruction)) >> shift;
+    *reg(cpu, rd(instruction)) = (uint64_t)result;
+}
+
+void dsll32(cpu_t* cpu, const m_instruction_t* instruction) {
+    const uint64_t result = *reg(cpu, rt(instruction)) << (shamt(instruction) + 32);
+    *reg(cpu, rd(instruction)) = result;
+}
+
+void dsrl32(cpu_t* cpu, const m_instruction_t* instruction) {
+    const uint64_t result = *reg(cpu, rt(instruction)) >> (shamt(instruction) + 32);
+    *reg(cpu, rd(instruction)) = result;
+}
+
+void dsra32(cpu_t* cpu, const m_instruction_t* instruction) {
+    const int64_t result = (int64_t)*reg(cpu, rt(instruction)) >> (shamt(instruction) + 32);
+    *reg(cpu, rd(instruction)) = (uint64_t)result;
+}
+
+// Multiply/Divide Instructions =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 
 uint8_t beq(cpu_t* cpu, const m_instruction_t* instruction) {
     if (*reg(cpu, rs(instruction)) == *reg(cpu, rt(instruction))) {
