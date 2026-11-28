@@ -17,10 +17,14 @@ int main() {
     cpu->registers[6] = 5;
     cpu->registers[7] = 5;
 
+    j(cpu, nullptr);
+
     const m_instruction_t add_inst = 0b0000'0000'1010'0110'0000'0000'0010'0000;
     const m_instruction_t addi_inst = 0b0010'0000'1100'0001'0000'0000'1001'0001;
     const m_instruction_t sub_inst = 0b0000'0000'1010'0110'0010'1000'0010'0010;
     const m_instruction_t beql_inst = 0b0101'0000'1100'0111'0000'0000'0000'0101;
+
+    j(cpu, nullptr);
 
     instructions[0] = add_inst;
     instructions[1] = add_inst;

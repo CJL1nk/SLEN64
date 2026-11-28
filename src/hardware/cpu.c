@@ -31,6 +31,13 @@ void execute(cpu_t* cpu, const m_instruction_t* instruction) {
             switch (funct(instruction)) {
                 case 0b100000: add(cpu, instruction); printf("execute add : %lb\n", *instruction); break;
                 case 0b100001: addu(cpu, instruction); break;
+                case 0b100010: sub(cpu, instruction); printf("execute sub : %lb\n", *instruction); break;
+                case 0b100011: subu(cpu, instruction); break;
+                // slt
+                // sltu
+                // or
+                case 0b100110: xor(cpu, instruction); break;
+                // nor
                 case 0b100100: and(cpu, instruction); break;
                 case 0b010000: mfhi(cpu, instruction); break;
                 case 0b010010: mflo(cpu, instruction); break;
@@ -38,9 +45,6 @@ void execute(cpu_t* cpu, const m_instruction_t* instruction) {
                 case 0b010011: mtlo(cpu, instruction); break;
                 case 0b011000: mult(cpu, instruction); break;
                 case 0b011001: multu(cpu, instruction); break;
-                case 0b100010: sub(cpu, instruction); printf("execute sub : %lb\n", *instruction); break;
-                case 0b100011: subu(cpu, instruction); break;
-                case 0b100110: xor(cpu, instruction); break;
                 case 0b011100: dmult(cpu, instruction); break;
                 default: printf("Unimplemented funct: %d for opcode %d\n", funct(instruction), opcode(instruction));
             }
@@ -76,6 +80,8 @@ uint8_t* loadROM() {
 
     return bytes;
 }
+
+// REGISTER OPERATIONS =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 
 m_instruction_t fetch(const cpu_t* cpu) {
     return cpu->rom[cpu->next/4];
@@ -113,7 +119,7 @@ uint16_t off(const m_instruction_t* instruction) { // Same thing as imm, just re
     return (*instruction) & 0xFFFF;
 }
 
-m_register_t* reg_from(cpu_t* cpu, const uint8_t reg_idx) {
+m_register_t* reg(cpu_t* cpu, const uint8_t reg_idx) {
     //printf("Retrieved value %ld from register %d\n", cpu->registers[reg_idx], reg_idx);
     return &cpu->registers[reg_idx];
 }
@@ -127,38 +133,132 @@ m_register_t* cop1_reg_from(cpu_t* cpu, const uint8_t reg_idx) {
 }
 
 /*
- * CPU operations
- * TODO: Verify correctness of all mult instructions
+ * CPU INSTRUCTIONS =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
+* TODO: Verify correctness of all mult instruction
+* TODO: Verify correctness of delay slot logic (BEQ)
+* TODO: Fix SUB and SUBU as (INT32_MIN - 1) is undefined behavior. Same with double-word operations
  */
 
-void add(cpu_t* cpu, const m_instruction_t* instruction) {
-    *reg_from(cpu, rd(instruction)) = (int64_t)*reg_from(cpu, rs(instruction)) + (int64_t)*reg_from(cpu, rt(instruction)); // Cast for signed operations
-}
+// ALU Immediate Instructions =-=-=-=-=-=-=-=-=-==-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
 
 void addi(cpu_t* cpu, const m_instruction_t* instruction) {
-    *reg_from(cpu, rt(instruction)) = (int64_t)*reg_from(cpu, rs(instruction)) + (int16_t)imm(instruction); // Cast for signed operations
+    const int32_t result = (int32_t)*reg(cpu, rs(instruction)) + (int32_t)(int16_t)imm(instruction);
+    *reg(cpu, rt(instruction)) = (int64_t)result;
 }
 
 void addiu(cpu_t* cpu, const m_instruction_t* instruction) {
-    *reg_from(cpu, rt(instruction)) = *reg_from(cpu, rs(instruction)) + imm(instruction);
+    const uint32_t result = (uint32_t)*reg(cpu, rs(instruction)) + (int32_t)(int16_t)imm(instruction);
+    *reg(cpu, rt(instruction)) = (uint64_t)result;
 }
 
-void addu(cpu_t* cpu, const m_instruction_t* instruction) {
-    *reg_from(cpu, rd(instruction)) = *reg_from(cpu, rs(instruction)) + *reg_from(cpu, rt(instruction));
+void slti(cpu_t* cpu, const m_instruction_t* instruction) {
+    const int32_t result = (int32_t)*reg(cpu, rs(instruction)) < (int32_t)(int16_t)imm(instruction);
+    *reg(cpu, rt(instruction)) = result;
 }
 
-
-void and(cpu_t* cpu, const m_instruction_t* instruction) {
-    *reg_from(cpu, rd(instruction)) = *reg_from(cpu, rs(instruction)) & *reg_from(cpu, rt(instruction));
+void sltiu(cpu_t* cpu, const m_instruction_t* instruction) {
+    const uint32_t result = (uint32_t)*reg(cpu, rs(instruction)) < (uint32_t)(int16_t)imm(instruction);
+    *reg(cpu, rt(instruction)) = result;
 }
 
 void andi(cpu_t* cpu, const m_instruction_t* instruction) {
-    *reg_from(cpu, rt(instruction)) = *reg_from(cpu, rs(instruction)) & imm(instruction);
+    *reg(cpu, rt(instruction)) = *reg(cpu, rs(instruction)) & (uint32_t)imm(instruction);
 }
+
+void ori(cpu_t* cpu, const m_instruction_t* instruction) {
+    *reg(cpu, rt(instruction)) = *reg(cpu, rs(instruction)) | (uint32_t)imm(instruction);
+}
+
+void xori(cpu_t* cpu, const m_instruction_t* instruction) {
+    *reg(cpu, rt(instruction)) = *reg(cpu, rs(instruction)) ^ imm(instruction);
+}
+
+// TODO: LUI
+
+void daddi(cpu_t* cpu, const m_instruction_t* instruction) {
+    const int64_t result = (int64_t)*reg(cpu, rs(instruction)) + (int64_t)(int16_t)imm(instruction);
+    *reg(cpu, rt(instruction)) = result;
+}
+
+void daddiu(cpu_t* cpu, const m_instruction_t* instruction) {
+    const uint64_t result = *reg(cpu, rs(instruction)) + (int64_t)(int16_t)imm(instruction);
+    *reg(cpu, rt(instruction)) = result;
+}
+
+// ALU Three-operand Type Instructions =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
+
+void add(cpu_t* cpu, const m_instruction_t* instruction) {
+    const int32_t result = (int32_t)*reg(cpu, rs(instruction)) + (int32_t)*reg(cpu, rt(instruction));
+    *reg(cpu, rd(instruction)) = (uint32_t)result; // Cast back to unsigned so it zero extends
+}
+
+void addu(cpu_t* cpu, const m_instruction_t* instruction) {
+    const uint32_t result = (uint32_t)*reg(cpu, rs(instruction)) + (uint32_t)*reg(cpu, rt(instruction));
+    *reg(cpu, rd(instruction)) = result;
+}
+
+void sub(cpu_t* cpu, const m_instruction_t* instruction) {
+    const int32_t result = (int32_t)*reg(cpu, rs(instruction)) - (int32_t)*reg(cpu, rt(instruction));
+    *reg(cpu, rd(instruction)) = (uint32_t)result; // Cast back to unsigned so it zero extends
+}
+
+void subu(cpu_t* cpu, const m_instruction_t* instruction) {
+    const uint32_t result = (uint32_t)*reg(cpu, rs(instruction)) - (uint32_t)*reg(cpu, rt(instruction));
+    *reg(cpu, rd(instruction)) = result;
+}
+
+void slt(cpu_t* cpu, const m_instruction_t* instruction) {
+    const int32_t result = (int32_t)*reg(cpu, rs(instruction)) < (int32_t)*reg(cpu, rt(instruction));
+    *reg(cpu, rd(instruction)) = (uint32_t)result; // Cast back to unsigned so it zero extends
+}
+
+void sltu(cpu_t* cpu, const m_instruction_t* instruction) {
+    const uint32_t result = (uint32_t)*reg(cpu, rs(instruction)) < (uint32_t)*reg(cpu, rt(instruction));
+    *reg(cpu, rd(instruction)) = result;
+}
+
+void and(cpu_t* cpu, const m_instruction_t* instruction) {
+    *reg(cpu, rd(instruction)) = *reg(cpu, rs(instruction)) & *reg(cpu, rt(instruction));
+}
+
+void or(cpu_t* cpu, const m_instruction_t* instruction) {
+    *reg(cpu, rd(instruction)) = *reg(cpu, rs(instruction)) | *reg(cpu, rt(instruction));
+}
+
+void xor(cpu_t* cpu, const m_instruction_t* instruction) {
+    *reg(cpu, rd(instruction)) = *reg(cpu, rs(instruction)) ^ *reg(cpu, rt(instruction));
+}
+
+void nor(cpu_t* cpu, const m_instruction_t* instruction) {
+    *reg(cpu, rd(instruction)) = ~(*reg(cpu, rs(instruction)) | *reg(cpu, rt(instruction)));
+}
+
+void dadd(cpu_t* cpu, const m_instruction_t* instruction) {
+    const int64_t result = (int64_t)*reg(cpu, rs(instruction)) + (int64_t)*reg(cpu, rt(instruction));
+    *reg(cpu, rd(instruction)) = result;
+}
+
+void daddu(cpu_t* cpu, const m_instruction_t* instruction) {
+    const uint64_t result = *reg(cpu, rs(instruction)) + *reg(cpu, rt(instruction));
+    *reg(cpu, rd(instruction)) = result;
+}
+
+void dsub(cpu_t* cpu, const m_instruction_t* instruction) {
+    const int64_t result = (int64_t)*reg(cpu, rs(instruction)) - (int64_t)*reg(cpu, rt(instruction));
+    *reg(cpu, rd(instruction)) = result;
+}
+
+void dsubu(cpu_t* cpu, const m_instruction_t* instruction) {
+    const uint64_t result = (int64_t)*reg(cpu, rs(instruction)) - (int64_t)*reg(cpu, rt(instruction));
+    *reg(cpu, rd(instruction)) = result;
+}
+
+// Shift Instructions =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
+
 
 
 uint8_t beq(cpu_t* cpu, const m_instruction_t* instruction) {
-    if (*reg_from(cpu, rs(instruction)) == *reg_from(cpu, rt(instruction))) {
+    if (*reg(cpu, rs(instruction)) == *reg(cpu, rt(instruction))) {
         cpu->pc = (cpu->next) + ((int16_t)off(instruction) << 2);
         return 1;
     }
@@ -166,19 +266,18 @@ uint8_t beq(cpu_t* cpu, const m_instruction_t* instruction) {
 }
 
 uint8_t beql(cpu_t* cpu, const m_instruction_t* instruction) {
-    if (*reg_from(cpu, rs(instruction)) == *reg_from(cpu, rt(instruction))) {
+    if (*reg(cpu, rs(instruction)) == *reg(cpu, rt(instruction))) {
         cpu->pc = (cpu->next) + ((int16_t)off(instruction) << 2);
         return 1;
-    } else {
-        cpu->pc += 4;
-        return 0;
     }
+    cpu->pc += 4;
+    return 0;
 }
 
 // TODO: These multiplications
 void dmult(cpu_t* cpu, const m_instruction_t* instruction) {
-    const __int128 x = *reg_from(cpu, rs(instruction));
-    const __int128 y = *reg_from(cpu, rt(instruction));
+    const __int128 x = *reg(cpu, rs(instruction));
+    const __int128 y = *reg(cpu, rt(instruction));
     const __int128 result = x * y;
 
     cpu->lo = (__int128)(int64_t)result;
@@ -186,34 +285,38 @@ void dmult(cpu_t* cpu, const m_instruction_t* instruction) {
 }
 
 void dmultu(cpu_t* cpu, const m_instruction_t* instruction) {
-    const unsigned __int128 x = *reg_from(cpu, rs(instruction));
-    const unsigned __int128 y = *reg_from(cpu, rt(instruction));
+    const unsigned __int128 x = *reg(cpu, rs(instruction));
+    const unsigned __int128 y = *reg(cpu, rt(instruction));
     const unsigned __int128 result = x * y;
 
     cpu->lo = (int64_t)result;
     cpu->hi = result >> 64;
 }
 
+void j(cpu_t* cpu, const m_instruction_t* instruction) {
+
+}
+
 void mfhi(cpu_t* cpu, const m_instruction_t* instruction) { // WARNING: Hazard https://n64brew.dev/wiki/MIPS_III_instructions
-    *reg_from(cpu, rd(instruction)) = cpu->hi;
+    *reg(cpu, rd(instruction)) = cpu->hi;
 }
 
 void mflo(cpu_t* cpu, const m_instruction_t* instruction) { // WARNING: Hazard https://n64brew.dev/wiki/MIPS_III_instructions
-    *reg_from(cpu, rd(instruction)) = cpu->lo;
+    *reg(cpu, rd(instruction)) = cpu->lo;
 }
 
 void mthi(cpu_t* cpu, const m_instruction_t* instruction) {
-    cpu->hi = *reg_from(cpu, rt(instruction));
+    cpu->hi = *reg(cpu, rt(instruction));
 }
 
 void mtlo(cpu_t* cpu, const m_instruction_t* instruction) {
-    cpu->lo = *reg_from(cpu, rt(instruction));
+    cpu->lo = *reg(cpu, rt(instruction));
 }
 
 // TODO: These multiplications also
 void mult(cpu_t* cpu, const m_instruction_t* instruction) {
-    const int64_t x = (int32_t)*reg_from(cpu, rs(instruction));
-    const int64_t y = (int32_t)*reg_from(cpu, rt(instruction));
+    const int64_t x = (int32_t)*reg(cpu, rs(instruction));
+    const int64_t y = (int32_t)*reg(cpu, rt(instruction));
     const int64_t result = x * y;
 
     cpu->lo = (int64_t)(int32_t)result;
@@ -221,27 +324,10 @@ void mult(cpu_t* cpu, const m_instruction_t* instruction) {
 }
 
 void multu(cpu_t* cpu, const m_instruction_t* instruction) {
-    const uint64_t x = (uint32_t)*reg_from(cpu, rs(instruction));
-    const uint64_t y = (uint32_t)*reg_from(cpu, rt(instruction));
+    const uint64_t x = (uint32_t)*reg(cpu, rs(instruction));
+    const uint64_t y = (uint32_t)*reg(cpu, rt(instruction));
     const uint64_t result = x * y;
 
     cpu->lo = (uint32_t)result;
     cpu->hi = result >> 32;
-}
-
-void sub(cpu_t* cpu, const m_instruction_t* instruction) {
-    *reg_from(cpu, rd(instruction)) = (int64_t)*reg_from(cpu, rs(instruction)) - (int64_t)*reg_from(cpu, rt(instruction)); // Cast for signed operations
-}
-
-void subu(cpu_t* cpu, const m_instruction_t* instruction) {
-    *reg_from(cpu, rd(instruction)) = *reg_from(cpu, rs(instruction)) - *reg_from(cpu, rt(instruction));
-}
-
-
-void xor(cpu_t* cpu, const m_instruction_t* instruction) {
-    *reg_from(cpu, rd(instruction)) = *reg_from(cpu, rs(instruction)) ^ *reg_from(cpu, rt(instruction));
-}
-
-void xori(cpu_t* cpu, const m_instruction_t* instruction) {
-    *reg_from(cpu, rt(instruction)) = *reg_from(cpu, rs(instruction)) ^ imm(instruction);
 }

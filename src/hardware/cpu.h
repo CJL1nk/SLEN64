@@ -22,7 +22,7 @@ typedef double m_fp_register_t;   // Whatever the fuck
  * Coprocessor 0
  */
 typedef struct {
-    uint64_t registers[32];
+    uint64_t registers[NUM_REGISTERS];
 } cop0;
 
 /**
@@ -131,50 +131,160 @@ inline uint16_t off(const m_instruction_t* instruction);
  * @param reg_idx Register index to retrieve pointer of
  * @return Pointer to a given register
  */
-inline m_register_t* reg_from(cpu_t* cpu, uint8_t reg_idx);
+inline m_register_t* reg(cpu_t* cpu, uint8_t reg_idx);
 
 /*
- * CPU operations
- * TODO: Fix BEQ and other instructions that need it
+ * CPU INSTRUCTIONS =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
+ * TODO: Verify correctness of all mult instructions and verify BEQ
  */
 
+// ALU Immediate Instructions =-=-=-=-=-=-=-=-=-==-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
+
 /**
- * Performs signed addition on the registers given within the instruction and updates registers accordingly
- * @param cpu CPU to execute instruction on
- * @param instruction add instruction to execute
- */
-inline void add(cpu_t* cpu, const m_instruction_t* instruction);
-/**
- * Performs signed addition on the registers given within the instruction and an immediate value then updates registers accordingly
+ * Performs signed addition on rs and immediate value and stores the result in rd
  * @param cpu CPU to execute instruction on
  * @param instruction addi instruction to execute
  */
 inline void addi(cpu_t* cpu, const m_instruction_t* instruction);
 /**
- * Performs unsigned addition on the registers given within the instruction and an immediate value then updates registers accordingly
+ * Performs unsigned addition on rs and immediate value and stores the result in rt
  * @param cpu CPU to execute instruction on
  * @param instruction addiu instruction to execute
  */
 inline void addiu(cpu_t* cpu, const m_instruction_t* instruction);
 /**
- * Performs unsigned addition on the registers given within the instruction and updates registers accordingly
+ * Compares signed rs < immediate, if true, then sets rd to 1. Otherwise sets rt to 0
+ * @param cpu CPU to execute instruction on
+ * @param instruction subu instruction to execute
+ */
+void slti(cpu_t* cpu, const m_instruction_t* instruction);
+/**
+ * Compares unsigned rs < immediate, if true, then sets rd to 1. Otherwise sets rt to 0
+ * @param cpu CPU to execute instruction on
+ * @param instruction subu instruction to execute
+ */
+inline void sltiu(cpu_t* cpu, const m_instruction_t* instruction);
+/**
+ * Performs a bitwise AND operation on rs and immediate value and stores the result in rt
+ * @param cpu CPU to execute instruction on
+ * @param instruction andi instruction to execute
+ */
+inline void andi(cpu_t* cpu, const m_instruction_t* instruction);
+/**
+ * Performs a bitwise OR operation on rs and immediate value and stores the result in rt
+ * @param cpu CPU to execute instruction on
+ * @param instruction andi instruction to execute
+ */
+inline void ori(cpu_t* cpu, const m_instruction_t* instruction);
+/**
+ * Performs a bitwise XOR operation on rs and immediate value and stores the result in rt
+ * @param cpu CPU to execute instruction on
+ * @param instruction xori instruction to execute
+ */
+inline void xori(cpu_t* cpu, const m_instruction_t* instruction);
+/**
+ * Sign-extends the 16-bit immediate to 64 bits, and adds it to register rs. Stores the 64-bit result to register rt
+ * @param cpu CPU to execute instruction on
+ * @param instruction addi instruction to execute
+ */
+inline void daddi(cpu_t* cpu, const m_instruction_t* instruction);
+/**
+ * Sign-extends the 16-bit immediate to 64 bits, and adds it to register rs. Stores the 64-bit result to register rt
+ * @param cpu CPU to execute instruction on
+ * @param instruction addi instruction to execute
+ */
+inline void daddiu(cpu_t* cpu, const m_instruction_t* instruction);
+
+// ALU Three-operand Type Instructions =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
+
+/**
+ * Performs signed addition on rs and rt and stores the result in rd
+ * @param cpu CPU to execute instruction on
+ * @param instruction add instruction to execute
+ */
+inline void add(cpu_t* cpu, const m_instruction_t* instruction);
+/**
+ * Performs unsigned addition on rs and rt and stores the result in rd
  * @param cpu CPU to execute instruction on
  * @param instruction addu instruction to execute
  */
 inline void addu(cpu_t* cpu, const m_instruction_t* instruction);
 
 /**
- * Performs a bitwise AND operation on the registers given within the instruction and updates registers accordingly
+ * Performs signed subtraction on rs and rt (rt - rs) and stores the result in rd
+ * @param cpu CPU to execute instruction on
+ * @param instruction sub instruction to execute
+ */
+inline void sub(cpu_t* cpu, const m_instruction_t* instruction);
+/**
+ * Performs unsigned subtraction on rs and rt (rt - rs) and stores the result in rd
+ * @param cpu CPU to execute instruction on
+ * @param instruction subu instruction to execute
+ */
+inline void subu(cpu_t* cpu, const m_instruction_t* instruction);
+/**
+ * Compares signed rs < rt, if true, then sets rd to 1. Otherwise sets rd to 0
+ * @param cpu CPU to execute instruction on
+ * @param instruction subu instruction to execute
+ */
+inline void slt(cpu_t* cpu, const m_instruction_t* instruction);
+/**
+ * Compares unsigned rs < rt, if true, then sets rd to 1. Otherwise sets rd to 0
+ * @param cpu CPU to execute instruction on
+ * @param instruction subu instruction to execute
+ */
+inline void sltu(cpu_t* cpu, const m_instruction_t* instruction);
+/**
+ * Performs a bitwise AND operation on rs and rt and stores the result in rd
  * @param cpu CPU to execute instruction on
  * @param instruction and instruction to execute
  */
 inline void and(cpu_t* cpu, const m_instruction_t* instruction);
 /**
- * Performs a bitwise AND operation on the registers given within the instruction and an immediate value then updates registers accordingly
+ * Performs a bitwise OR operation on rs and rt and stores the result in rd
  * @param cpu CPU to execute instruction on
- * @param instruction andi instruction to execute
+ * @param instruction and instruction to execute
  */
-inline void andi(cpu_t* cpu, const m_instruction_t* instruction);
+inline void or(cpu_t* cpu, const m_instruction_t* instruction);
+/**
+ * Performs a bitwise XOR operation on rs and rt and stores the result in rd
+ * @param cpu CPU to execute instruction on
+ * @param instruction and instruction to execute
+ */
+inline void xor(cpu_t* cpu, const m_instruction_t* instruction);
+/**
+ * Performs a bitwise NOR operation on rs and rt and stores the result in rd
+ * @param cpu CPU to execute instruction on
+ * @param instruction and instruction to execute
+ */
+inline void nor(cpu_t* cpu, const m_instruction_t* instruction);
+/**
+ * Adds the contents of registers rs and rt, and stores the 64-bit result to register rd.
+ * @param cpu CPU to execute instruction on
+ * @param instruction addi instruction to execute
+ */
+inline void dadd(cpu_t* cpu, const m_instruction_t* instruction);
+/**
+ * Adds the unsigned contents of registers rs and rt, and stores the 64-bit unsigned result to register rd.
+ * @param cpu CPU to execute instruction on
+ * @param instruction addi instruction to execute
+ */
+inline void daddu(cpu_t* cpu, const m_instruction_t* instruction);
+/**
+ * Subtracts the contents of register rt from register rs (rt - rs), and stores the 64-bit result to register rd.
+ * @param cpu CPU to execute instruction on
+ * @param instruction addi instruction to execute
+ */
+inline void dsub(cpu_t* cpu, const m_instruction_t* instruction);
+/**
+ * Subtracts the unsigned contents of register rt from register rs (rt - rs), and stores the unsigned 64-bit result to register rd.
+ * @param cpu CPU to execute instruction on
+ * @param instruction addi instruction to execute
+ */
+inline void dsubu(cpu_t* cpu, const m_instruction_t* instruction);
+
+
+void j(cpu_t* cpu, const m_instruction_t* instruction);
 
 // TODO: BCzF
 // TODO: BCzFL
@@ -198,13 +308,13 @@ inline uint8_t beq(cpu_t* cpu, const m_instruction_t* instruction);
 inline uint8_t beql(cpu_t* cpu, const m_instruction_t* instruction);
 
 /**
- * Performs 64-bit signed multiplication on the registers given within the instruction and updates registers accordingly
+ * Performs 64-bit signed multiplication on rs and rt and stores the result in rd
  * @param cpu CPU to execute instruction on
  * @param instruction subu instruction to execute
  */
 void dmult(cpu_t* cpu, const m_instruction_t* instruction);
 /**
- * Performs 64-bit unsigned multiplication on the registers given within the instruction and updates registers accordingly
+ * Performs 64-bit unsigned multiplication on rs and rt and stores the result in rd
  * @param cpu CPU to execute instruction on
  * @param instruction subu instruction to execute
  */
@@ -238,42 +348,23 @@ void mthi(cpu_t* cpu, const m_instruction_t* instruction);
 void mtlo(cpu_t* cpu, const m_instruction_t* instruction);
 
 /**
- * Performs signed multiplication on the registers given within the instruction and updates registers accordingly
+ * Performs signed multiplication on the rs and rt and stores the result in rd
  * @param cpu CPU to execute instruction on
  * @param instruction mult instruction to execute
  */
 void mult(cpu_t* cpu, const m_instruction_t* instruction);
 /**
- * Performs unsigned multiplication on the registers given within the instruction and updates registers accordingly
+ * Performs unsigned multiplication on the rs and rt and stores the result in rd
  * @param cpu CPU to execute instruction on
  * @param instruction subu instruction to execute
  */
 inline void multu(cpu_t* cpu, const m_instruction_t* instruction);
 
 /**
- * Performs signed subtraction on the registers given within the instruction and updates registers accordingly
- * @param cpu CPU to execute instruction on
- * @param instruction sub instruction to execute
- */
-inline void sub(cpu_t* cpu, const m_instruction_t* instruction);
-/**
- * Performs unsigned subtraction on the registers given within the instruction and updates registers accordingly
- * @param cpu CPU to execute instruction on
- * @param instruction subu instruction to execute
- */
-inline void subu(cpu_t* cpu, const m_instruction_t* instruction);
-
-/**
- * Performs a bitwise XOR operation on the registers given within the instruction and updates registers accordingly
+ * Performs a bitwise XOR operation on rs and rt and stores the result in rd
  * @param cpu CPU to execute instruction on
  * @param instruction xor instruction to execute
  */
 inline void xor(cpu_t* cpu, const m_instruction_t* instruction);
-/**
- * Performs a bitwise XOR operation on the registers given within the instruction and an immediate value then updates registers accordingly
- * @param cpu CPU to execute instruction on
- * @param instruction xori instruction to execute
- */
-inline void xori(cpu_t* cpu, const m_instruction_t* instruction);
 
 #endif //SLEN64_CPU_H
