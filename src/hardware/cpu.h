@@ -8,7 +8,7 @@
 
 #include <stdint.h>
 
-#define CPU_FREQUENCY 93750000 // 93.75 MHz
+#define F_CPU 93750000 // 93.75 MHz
 #define INSTRUCTION_CACHE_SIZE 16384
 #define DATA_CACHE_SIZE 8192
 
@@ -53,6 +53,10 @@ typedef struct {
 
     m_instruction_t* rom;
 } cpu_t;
+
+enum EXCEPTION {
+    HELLO
+};
 
 /**
  * Initializes and clears CPU data
@@ -135,7 +139,7 @@ inline m_register_t* reg(cpu_t* cpu, uint8_t reg_idx);
 
 /*
  * CPU INSTRUCTIONS =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
- * TODO: Verify correctness of all mult instruction
+ * TODO: Handle overflows
  * TODO: Verify correctness of delay slot logic (BEQ)
  * TODO: Fix SUB and SUBU as (INT32_MIN - 1) is undefined behavior. Same with double-word operations
  */
@@ -395,13 +399,91 @@ inline void dsra32(cpu_t* cpu, const m_instruction_t* instruction);
 
 // Multiply/Divide Instructions =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 
+/**
+ * Performs signed multiplication on the rs and rt and stores the result in LO and HI registers
+ * @param cpu CPU to execute instruction on
+ * @param instruction mult instruction to execute
+ */
+inline void mult(cpu_t* cpu, const m_instruction_t* instruction);
+/**
+ * Performs unsigned multiplication on the rs and rt and stores the result in LO and HI registers
+ * @param cpu CPU to execute instruction on
+ * @param instruction multu instruction to execute
+ */
+inline void multu(cpu_t* cpu, const m_instruction_t* instruction);
+/**
+ * Divides the contents of register rs by the contents of register rt.
+ * The operand is treated as a 32-bit signed integer.
+ * Sign-extends (in the 64-bit mode) and stores the 32-bit quotient to special register LO and the 32-bit remainder to special register HI.
+ * @param cpu CPU to execute instruction on
+ * @param instruction div instruction to execute
+ */
+void div_s(cpu_t* cpu, const m_instruction_t* instruction);
+/**
+ * Divides the contents of register rs by the contents of register rt.
+ * The operand is treated as a 32-bit unsigned integer.
+ * Sign-extends (in the 64-bit mode) and stores the 32-bit quotient to special register LO and the 32-bit remainder to special register HI.
+ * @param cpu CPU to execute instruction on
+ * @param instruction divu instruction to execute
+ */
+void divu(cpu_t* cpu, const m_instruction_t* instruction);
+/**
+ * Moves the value from the given CPU high register to rd
+ * @param cpu CPU to execute instruction on
+ * @param instruction mfhi instruction to execute
+ */
+void mfhi(cpu_t* cpu, const m_instruction_t* instruction);
+/**
+ * Moves the value from the given CPU low register to rd
+ * @param cpu CPU to execute instruction on
+ * @param instruction mflo instruction to execute
+ */
+void mflo(cpu_t* cpu, const m_instruction_t* instruction);
+/**
+ * Moves the value from rs to the CPU high register
+ * @param cpu CPU to execute instruction on
+ * @param instruction mthi instruction to execute
+ */
+void mthi(cpu_t* cpu, const m_instruction_t* instruction);
+/**
+ * Moves the value from rs to the CPU low register
+ * @param cpu CPU to execute instruction on
+ * @param instruction mtlo instruction to execute
+ */
+void mtlo(cpu_t* cpu, const m_instruction_t* instruction);
+/**
+ * Multiplies the contents of register rs by the contents of register rt as a signed integer.
+ * Stores the 128-bit result to special registers HI and LO
+ * @param cpu CPU to execute instruction on
+ * @param instruction dmult instruction to execute
+ */
+void dmult(cpu_t* cpu, const m_instruction_t* instruction);
+/**
+ * Multiplies the contents of register rs by the contents of register rt as an unsigned integer.
+ * Stores the 128-bit result to special registers HI and LO.
+ * @param cpu CPU to execute instruction on
+ * @param instruction dmultu instruction to execute
+ */
+void dmultu(cpu_t* cpu, const m_instruction_t* instruction);
+/**
+ * Divides the contents of register rs by the contents of register rt.
+ * The operand is treated as a signed integer.
+ * Stores the 64-bit quotient to special register LO, and the 64-bit remainder to special register HI.
+ * @param cpu CPU to execute instruction on
+ * @param instruction ddiv instruction to execute
+ */
+void ddiv(cpu_t* cpu, const m_instruction_t* instruction);
+/**
+ * Divides the contents of register rs by the contents of register rt.
+ * The operand is treated as an unsigned integer.
+ * Stores the 64-bit quotient to special register LO, and the 64-bit remainder to special register HI.
+ * @param cpu CPU to execute instruction on
+ * @param instruction ddivu instruction to execute
+ */
+void ddivu(cpu_t* cpu, const m_instruction_t* instruction);
+
 
 void j(cpu_t* cpu, const m_instruction_t* instruction);
-
-// TODO: BCzF
-// TODO: BCzFL
-// TODO: BCzT
-// TODO: BCzTL
 
 /**
  * Branches to an offset specified within the instruction and executes the delay slot instruction (instruction after beq)
@@ -419,57 +501,8 @@ inline uint8_t beq(cpu_t* cpu, const m_instruction_t* instruction);
  */
 inline uint8_t beql(cpu_t* cpu, const m_instruction_t* instruction);
 
-/**
- * Performs 64-bit signed multiplication on rs and rt and stores the result in rd
- * @param cpu CPU to execute instruction on
- * @param instruction subu instruction to execute
- */
-void dmult(cpu_t* cpu, const m_instruction_t* instruction);
-/**
- * Performs 64-bit unsigned multiplication on rs and rt and stores the result in rd
- * @param cpu CPU to execute instruction on
- * @param instruction subu instruction to execute
- */
-void dmultu(cpu_t* cpu, const m_instruction_t* instruction);
+// HELPERS =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 
-/**
- * Moves the value from the given CPU high register to rd
- * @param cpu CPU to execute instruction on
- * @param instruction mfhi instruction to execute
- */
-void mfhi(cpu_t* cpu, const m_instruction_t* instruction);
-/**
- * Moves the value from the given CPU low register to rd
- * @param cpu CPU to execute instruction on
- * @param instruction mfhi instruction to execute
- */
-void mflo(cpu_t* cpu, const m_instruction_t* instruction);
-// TODO: MTC0
-// TODO: MTCz
-/**
- * Moves the value from rs to the CPU high register
- * @param cpu CPU to execute instruction on
- * @param instruction mthi instruction to execute
- */
-void mthi(cpu_t* cpu, const m_instruction_t* instruction);
-/**
- * Moves the value from rs to the CPU low register
- * @param cpu CPU to execute instruction on
- * @param instruction mthi instruction to execute
- */
-void mtlo(cpu_t* cpu, const m_instruction_t* instruction);
-
-/**
- * Performs signed multiplication on the rs and rt and stores the result in rd
- * @param cpu CPU to execute instruction on
- * @param instruction mult instruction to execute
- */
-void mult(cpu_t* cpu, const m_instruction_t* instruction);
-/**
- * Performs unsigned multiplication on the rs and rt and stores the result in rd
- * @param cpu CPU to execute instruction on
- * @param instruction subu instruction to execute
- */
-inline void multu(cpu_t* cpu, const m_instruction_t* instruction);
+static inline uint64_t signextend(uint32_t val);
 
 #endif //SLEN64_CPU_H
