@@ -61,11 +61,16 @@ void execute(cpu_t* cpu, const m_instruction_t* instruction) {
 
                 case 0b011000: mult(cpu, instruction);   break;
                 case 0b011001: multu(cpu, instruction);  break;
+                case 0b011010: div_s(cpu, instruction);  break;
+                case 0b011011: divu(cpu, instruction);   break;
                 case 0b010000: mfhi(cpu, instruction);   break;
                 case 0b010010: mflo(cpu, instruction);   break;
                 case 0b010001: mthi(cpu, instruction);   break;
                 case 0b010011: mtlo(cpu, instruction);   break;
                 case 0b011100: dmult(cpu, instruction);  break;
+                case 0b011101: dmultu(cpu, instruction); break;
+                case 0b011110: ddiv(cpu, instruction);   break;
+                case 0b011111: ddivu(cpu, instruction);  break;
 
                 default: printf("Unimplemented funct: %d for opcode %d\n", funct(instruction), opcode(instruction));
             }
