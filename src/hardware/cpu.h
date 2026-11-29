@@ -144,7 +144,7 @@ inline m_register_t* reg(cpu_t* cpu, uint8_t reg_idx);
  * TODO: Fix SUB and SUBU as (INT32_MIN - 1) is undefined behavior. Same with double-word operations
  */
 
-// ALU Immediate Instructions =-=-=-=-=-=-=-=-=-==-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
+// ALU Immediate Instructions =-=-=-=-=-=-=-=-=-==-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 
 /**
  * Performs signed addition on rs and immediate value and stores the result in rd
@@ -201,7 +201,7 @@ inline void daddi(cpu_t* cpu, const m_instruction_t* instruction);
  */
 inline void daddiu(cpu_t* cpu, const m_instruction_t* instruction);
 
-// ALU Three-operand Type Instructions =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
+// ALU Three-operand Type Instructions =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 
 /**
  * Performs signed addition on rs and rt and stores the result in rd
@@ -289,7 +289,7 @@ inline void dsub(cpu_t* cpu, const m_instruction_t* instruction);
  */
 inline void dsubu(cpu_t* cpu, const m_instruction_t* instruction);
 
-// Shift Instructions =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
+// Shift Instructions =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
 
 /**
  * Shifts the contents of register rt sa bits to the left, and inserts 0 to the low-order bits.
@@ -397,7 +397,7 @@ inline void dsrl32(cpu_t* cpu, const m_instruction_t* instruction);
  */
 inline void dsra32(cpu_t* cpu, const m_instruction_t* instruction);
 
-// Multiply/Divide Instructions =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
+// Multiply/Divide Instructions =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
 
 /**
  * Performs signed multiplication on the rs and rt and stores the result in LO and HI registers
@@ -503,6 +503,165 @@ inline uint8_t beql(cpu_t* cpu, const m_instruction_t* instruction);
 
 // HELPERS =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 
+m_instruction_t create_instruction
+(uint32_t op, uint32_t rs, uint32_t rt, uint32_t rd, uint32_t shamt, uint32_t imm, uint32_t funct);
+
 static inline uint64_t signextend(uint32_t val);
+
+// QOL DEFINES =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
+
+#define NONE 0xFFFFFFFF
+
+enum INSTRUCTION {
+
+    ADDI,
+    ADDIU,
+    SLTI,
+    SLTIU,
+    ANDI,
+    ORI,
+    XORI,
+    DADDI,
+    DADDIU,
+
+    ADD,
+    ADDU,
+    SUB,
+    SUBU,
+    SLT,
+    SLTU,
+    AND,
+    OR,
+    XOR,
+    NOR,
+    DADD,
+    DADDU,
+    DSUB,
+    DSUBU,
+
+    SLL,
+    SRL,
+    SRA,
+    SLLV,
+    SRLV,
+    SRAV,
+    DSLL,
+    DSRL,
+    DSRA,
+    DSLLV,
+    DSRLV,
+    DSRAV,
+    DSLL32,
+    DSRL32,
+    DSRA32,
+
+    MULT,
+    MULTU,
+    DIV,
+    DIVU,
+    MFHI,
+    MFLO,
+    MTHI,
+    MTLO,
+    DMULT,
+    DMULTU,
+    DDIV,
+};
+
+// OPCODES =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
+#define ALU_OPCODE    0b000000
+
+#define ADDI_OPCODE   0b001000
+#define ADDIU_OPCODE  0b001001
+#define SLTI_OPCODE   0b001010
+#define SLTIU_OPCODE  0b001011
+#define ANDI_OPCODE   0b001100
+#define ORI_OPCODE    0b001101
+#define XORI_OPCODE   0b001110
+#define DADDI_OPCODE  0b011000
+#define DADDIU_OPCODE 0b011001
+
+#define BEQ_OPCODE    0b000100
+#define BEQL_OPCODE   0b000101
+
+// FUNCT CODES =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
+#define ADD_FUNCT    0b100000
+#define ADDU_FUNCT   0b100001
+#define SUB_FUNCT    0b100010
+#define SUBU_FUNCT   0b100011
+#define SLT_FUNCT    0b101010
+#define SLTU_FUNCT   0b101011
+#define AND_FUNCT    0b100100
+#define OR_FUNCT     0b100101
+#define XOR_FUNCT    0b100110
+#define NOR_FUNCT    0b100111
+#define DADD_FUNCT   0b101100
+#define DADDU_FUNCT  0b101101
+#define DSUB_FUNCT   0b101110
+#define DSUBU_FUNCT  0b101111
+
+#define SLL_FUNCT    0b000000
+#define SRL_FUNCT    0b000010
+#define SRA_FUNCT    0b000011
+#define SLLV_FUNCT   0b000100
+#define SRLV_FUNCT   0b000110
+#define SRAV_FUNCT   0b000111
+#define DSLL_FUNCT   0b111000
+#define DSRL_FUNCT   0b111010
+#define DSRA_FUNCT   0b111011
+#define DSLLV_FUNCT  0b010100
+#define DSRLV_FUNCT  0b010110
+#define DSRAV_FUNCT  0b010111
+#define DSLL32_FUNCT 0b111100
+#define DSRL32_FUNCT 0b111110
+#define DSRA32_FUNCT 0b111111
+
+#define MULT_FUNCT   0b011000
+#define MULTU_FUNCT  0b011001
+#define DIV_FUNCT    0b011010
+#define DIVU_FUNCT   0b011011
+#define MFHI_FUNCT   0b010000
+#define MFLO_FUNCT   0b010010
+#define MTHI_FUNCT   0b010001
+#define MTLO_FUNCT   0b010011
+#define DMULT_FUNCT  0b011100
+#define DMULTU_FUNCT 0b011101
+#define DDIV_FUNCT   0b011110
+#define DDIVU_FUNCT  0b011111
+
+// REGISTER NAMES =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
+// Assumes a variable named CPU is within scope
+#define R0  cpu->registers[0]
+#define R1  cpu->registers[1]
+#define R2  cpu->registers[2]
+#define R3  cpu->registers[3]
+#define R4  cpu->registers[4]
+#define R5  cpu->registers[5]
+#define R6  cpu->registers[6]
+#define R7  cpu->registers[7]
+#define R8  cpu->registers[8]
+#define R9  cpu->registers[9]
+#define R10 cpu->registers[10]
+#define R11 cpu->registers[11]
+#define R12 cpu->registers[12]
+#define R13 cpu->registers[13]
+#define R14 cpu->registers[14]
+#define R15 cpu->registers[15]
+#define R16 cpu->registers[16]
+#define R17 cpu->registers[17]
+#define R18 cpu->registers[18]
+#define R19 cpu->registers[19]
+#define R20 cpu->registers[20]
+#define R21 cpu->registers[21]
+#define R22 cpu->registers[22]
+#define R23 cpu->registers[23]
+#define R24 cpu->registers[24]
+#define R25 cpu->registers[25]
+#define R26 cpu->registers[26]
+#define R27 cpu->registers[27]
+#define R28 cpu->registers[28]
+#define R29 cpu->registers[29]
+#define R30 cpu->registers[30]
+#define R31 cpu->registers[31]
 
 #endif //SLEN64_CPU_H

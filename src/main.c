@@ -13,30 +13,26 @@ int main() {
     m_instruction_t* instructions = (m_instruction_t*) malloc(1024 * sizeof(m_instruction_t));
     cpu->rom = instructions;
 
-    cpu->registers[5] = 3;
-    cpu->registers[6] = 5;
-    cpu->registers[7] = 5;
+    R1 = 0;
+    R2 = 1;
+    R3 = 2;
 
-    j(cpu, nullptr);
-
-    const m_instruction_t add_inst = 0b0000'0000'1010'0110'0000'0000'0010'0000;
-    const m_instruction_t addi_inst = 0b0010'0000'1100'0001'0000'0000'1001'0001;
-    const m_instruction_t sub_inst = 0b0000'0000'1010'0110'0010'1000'0010'0010;
-    const m_instruction_t beql_inst = 0b0101'0000'1100'0111'0000'0000'0000'0101;
-
-    j(cpu, nullptr);
+    const m_instruction_t add_inst = create_instruction(0, 1, 2, 1, NONE, NONE, ADD_FUNCT);
+    const m_instruction_t sub_inst = create_instruction(0, 1, 2, 1, NONE, NONE, SUB_FUNCT);
+    const m_instruction_t beq_inst = create_instruction(BEQ_OPCODE, 1, 3, NONE, NONE, 5, NONE); // Branch forward 5
 
     instructions[0] = add_inst;
     instructions[1] = add_inst;
     instructions[2] = add_inst;
-    instructions[3] = beql_inst;
-    instructions[4] = sub_inst;
-    instructions[5] = sub_inst;
+    instructions[3] = sub_inst;
+    instructions[4] = beq_inst;
+    instructions[5] = sub_inst; // SHOULD EXECUTE
     instructions[6] = sub_inst;
     instructions[7] = sub_inst;
     instructions[8] = sub_inst;
-    instructions[9] = add_inst;
-    instructions[10] = addi_inst;
+    instructions[9] = sub_inst;
+    instructions[10] = add_inst; // THIS SHOULD SKIP?? BUG??
+    instructions[11] = add_inst;
 
 
     for (int i = 0; i < 11; i++) {
@@ -45,8 +41,7 @@ int main() {
         execute(cpu, &instruction);
     }
 
-    printf("%ld\n", cpu->registers[0]);
-    printf("%ld\n", cpu->registers[5]);
+    printf("%ld\n", R1);
 
 
     /*m_register_t* r0 = reg_from(cpu, 0);

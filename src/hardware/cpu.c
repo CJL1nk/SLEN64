@@ -26,67 +26,67 @@ void execute(cpu_t* cpu, const m_instruction_t* instruction) {
     int branch = 0;
 
     switch (opcode(instruction)) {
-        case 0b000000: { // non-immediate basic arithmetic/logical
+        case ALU_OPCODE: { // non-immediate basic arithmetic/logical
             switch (funct(instruction)) {
-                case 0b100000: add(cpu, instruction);    break;
-                case 0b100001: addu(cpu, instruction);   break;
-                case 0b100010: sub(cpu, instruction);    break;
-                case 0b100011: subu(cpu, instruction);   break;
-                case 0b101010: slt(cpu, instruction);    break;
-                case 0b101011: sltu(cpu, instruction);   break;
-                case 0b100100: and(cpu, instruction);    break;
-                case 0b100101: or(cpu, instruction);     break;
-                case 0b100110: xor(cpu, instruction);    break;
-                case 0b100111: nor(cpu, instruction);    break;
-                case 0b101100: dadd(cpu, instruction);   break;
-                case 0b101101: daddu(cpu, instruction);  break;
-                case 0b101110: dsub(cpu, instruction);   break;
-                case 0b101111: dsubu(cpu, instruction);  break;
+                case ADD_FUNCT:    add(cpu, instruction);    break;
+                case ADDU_FUNCT:   addu(cpu, instruction);   break;
+                case SUB_FUNCT:    sub(cpu, instruction);    break;
+                case SUBU_FUNCT:   subu(cpu, instruction);   break;
+                case SLT_FUNCT:    slt(cpu, instruction);    break;
+                case SLTU_FUNCT:   sltu(cpu, instruction);   break;
+                case AND_FUNCT:    and(cpu, instruction);    break;
+                case OR_FUNCT:     or(cpu, instruction);     break;
+                case XOR_FUNCT:    xor(cpu, instruction);    break;
+                case NOR_FUNCT:    nor(cpu, instruction);    break;
+                case DADD_FUNCT:   dadd(cpu, instruction);   break;
+                case DADDU_FUNCT:  daddu(cpu, instruction);  break;
+                case DSUB_FUNCT:   dsub(cpu, instruction);   break;
+                case DSUBU_FUNCT:  dsubu(cpu, instruction);  break;
 
-                case 0b000000: sll(cpu, instruction);    break;
-                case 0b000010: srl(cpu, instruction);    break;
-                case 0b000011: sra(cpu, instruction);    break;
-                case 0b000100: sllv(cpu, instruction);   break;
-                case 0b000110: srlv(cpu, instruction);   break;
-                case 0b000111: srav(cpu, instruction);   break;
-                case 0b111000: dsll(cpu, instruction);   break;
-                case 0b111010: dsrl(cpu, instruction);   break;
-                case 0b111011: dsra(cpu, instruction);   break;
-                case 0b010100: dsllv(cpu, instruction);  break;
-                case 0b010110: dsrlv(cpu, instruction);  break;
-                case 0b010111: dsrav(cpu, instruction);  break;
-                case 0b111100: dsll32(cpu, instruction); break;
-                case 0b111110: dsrl32(cpu, instruction); break;
-                case 0b111111: dsra32(cpu, instruction); break;
+                case SLL_FUNCT:    sll(cpu, instruction);    break;
+                case SRL_FUNCT:    srl(cpu, instruction);    break;
+                case SRA_FUNCT:    sra(cpu, instruction);    break;
+                case SLLV_FUNCT:   sllv(cpu, instruction);   break;
+                case SRLV_FUNCT:   srlv(cpu, instruction);   break;
+                case SRAV_FUNCT:   srav(cpu, instruction);   break;
+                case DSLL_FUNCT:   dsll(cpu, instruction);   break;
+                case DSRL_FUNCT:   dsrl(cpu, instruction);   break;
+                case DSRA_FUNCT:   dsra(cpu, instruction);   break;
+                case DSLLV_FUNCT:  dsllv(cpu, instruction);  break;
+                case DSRLV_FUNCT:  dsrlv(cpu, instruction);  break;
+                case DSRAV_FUNCT:  dsrav(cpu, instruction);  break;
+                case DSLL32_FUNCT: dsll32(cpu, instruction); break;
+                case DSRL32_FUNCT: dsrl32(cpu, instruction); break;
+                case DSRA32_FUNCT: dsra32(cpu, instruction); break;
 
-                case 0b011000: mult(cpu, instruction);   break;
-                case 0b011001: multu(cpu, instruction);  break;
-                case 0b011010: div_s(cpu, instruction);  break;
-                case 0b011011: divu(cpu, instruction);   break;
-                case 0b010000: mfhi(cpu, instruction);   break;
-                case 0b010010: mflo(cpu, instruction);   break;
-                case 0b010001: mthi(cpu, instruction);   break;
-                case 0b010011: mtlo(cpu, instruction);   break;
-                case 0b011100: dmult(cpu, instruction);  break;
-                case 0b011101: dmultu(cpu, instruction); break;
-                case 0b011110: ddiv(cpu, instruction);   break;
-                case 0b011111: ddivu(cpu, instruction);  break;
+                case MULT_FUNCT:   mult(cpu, instruction);   break;
+                case MULTU_FUNCT:  multu(cpu, instruction);  break;
+                case DIV_FUNCT:    div_s(cpu, instruction);  break;
+                case DIVU_FUNCT:   divu(cpu, instruction);   break;
+                case MFHI_FUNCT:   mfhi(cpu, instruction);   break;
+                case MFLO_FUNCT:   mflo(cpu, instruction);   break;
+                case MTHI_FUNCT:   mthi(cpu, instruction);   break;
+                case MTLO_FUNCT:   mtlo(cpu, instruction);   break;
+                case DMULT_FUNCT:  dmult(cpu, instruction);  break;
+                case DMULTU_FUNCT: dmultu(cpu, instruction); break;
+                case DDIV_FUNCT:   ddiv(cpu, instruction);   break;
+                case DDIVU_FUNCT:  ddivu(cpu, instruction);  break;
 
                 default: printf("Unimplemented funct: %d for opcode %d\n", funct(instruction), opcode(instruction));
             }
             break;
         }
-        case 0b001000: addi(cpu, instruction);   break;
-        case 0b001001: addiu(cpu, instruction);  break;
-        case 0b001010: slti(cpu, instruction);   break;
-        case 0b001011: sltiu(cpu, instruction);  break;
-        case 0b001100: andi(cpu, instruction);   break;
-        case 0b001101: ori(cpu, instruction);    break;
-        case 0b001110: xori(cpu, instruction);   break;
-        case 0b011000: daddi(cpu, instruction);  break;
-        case 0b011001: daddiu(cpu, instruction); break;
-        case 0b000100: branch = beq(cpu, instruction);  break;
-        case 0b010100: branch = beql(cpu, instruction); break;
+        case ADDI_OPCODE:   addi(cpu, instruction);   break;
+        case ADDIU_OPCODE:  addiu(cpu, instruction);  break;
+        case SLTI_OPCODE:   slti(cpu, instruction);   break;
+        case SLTIU_OPCODE:  sltiu(cpu, instruction);  break;
+        case ANDI_OPCODE:   andi(cpu, instruction);   break;
+        case ORI_OPCODE:    ori(cpu, instruction);    break;
+        case XORI_OPCODE:   xori(cpu, instruction);   break;
+        case DADDI_OPCODE:  daddi(cpu, instruction);  break;
+        case DADDIU_OPCODE: daddiu(cpu, instruction); break;
+        case BEQ_OPCODE:    branch = beq(cpu, instruction);  break;
+        case BEQL_OPCODE:   branch = beql(cpu, instruction); break;
 
         default: printf("Unimplemented opcode: %d\n", opcode(instruction));
     }
@@ -117,6 +117,7 @@ uint8_t* loadROM() {
 // REGISTER OPERATIONS =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 
 m_instruction_t fetch(const cpu_t* cpu) {
+    printf("Fetching instruction at address %ld\n", cpu->next/4);
     return cpu->rom[cpu->next/4];
 }
 
@@ -153,7 +154,6 @@ uint16_t off(const m_instruction_t* instruction) { // Same thing as imm, just re
 }
 
 m_register_t* reg(cpu_t* cpu, const uint8_t reg_idx) {
-    //printf("Retrieved value %ld from register %d\n", cpu->registers[reg_idx], reg_idx);
     return &cpu->registers[reg_idx];
 }
 
@@ -172,7 +172,7 @@ m_register_t* cop1_reg_from(cpu_t* cpu, const uint8_t reg_idx) {
  * TODO: Fix SUB and such as (INT32_MIN - 1) is undefined behavior. Same with double-word operations
  */
 
-// ALU Immediate Instructions =-=-=-=-=-=-=-=-=-==-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
+// ALU Immediate Instructions =-=-=-=-=-=-=-=-=-==-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 
 void addi(cpu_t* cpu, const m_instruction_t* instruction) {
     const int32_t result = (int32_t)*reg(cpu, rs(instruction)) + (int32_t)(int16_t)imm(instruction);
@@ -218,7 +218,7 @@ void daddiu(cpu_t* cpu, const m_instruction_t* instruction) {
     *reg(cpu, rt(instruction)) = result;
 }
 
-// ALU Three-operand Type Instructions =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
+// ALU Three-operand Type Instructions =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 
 void add(cpu_t* cpu, const m_instruction_t* instruction) {
     const int32_t result = (int32_t)*reg(cpu, rs(instruction)) + (int32_t)*reg(cpu, rt(instruction));
@@ -284,7 +284,7 @@ void dsubu(cpu_t* cpu, const m_instruction_t* instruction) {
     *reg(cpu, rd(instruction)) = result;
 }
 
-// Shift Instructions =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
+// Shift Instructions =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
 
 // This stands for super lovely lady
 // A reference to my girlfriend
@@ -369,7 +369,7 @@ void dsra32(cpu_t* cpu, const m_instruction_t* instruction) {
     *reg(cpu, rd(instruction)) = (uint64_t)result;
 }
 
-// Multiply/Divide Instructions =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
+// Multiply/Divide Instructions =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
 
 void mult(cpu_t* cpu, const m_instruction_t* instruction) {
     const int64_t x = (int32_t)*reg(cpu, rs(instruction));
@@ -503,6 +503,36 @@ void j(cpu_t* cpu, const m_instruction_t* instruction) {
 }
 
 // HELPERS =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
+
+m_instruction_t create_instruction
+(const uint32_t op, const uint32_t rs, const uint32_t rt, const uint32_t rd, const uint32_t shamt, const uint32_t imm, const uint32_t funct)
+{
+    m_instruction_t instruction = 0;
+
+    if (op != NONE) {
+        instruction |= (op & 0x3F) << 26; // 6 bits
+    }
+    if (rs != NONE) {
+        instruction |= (rs & 0x1F) << 21; // 5 bits
+    }
+    if (rt != NONE) {
+        instruction |= (rt & 0x1F) << 16; // 5 bits
+    }
+    if (rd != NONE) {
+        instruction |= (rd & 0x1F) << 11; // 5 bits
+    }
+    if (shamt != NONE) {
+        instruction |= (shamt & 0x1F) << 6; // 5 bits
+    }
+    if (imm != NONE) {
+        instruction |= imm & 0xFFFF;
+    }
+    if (funct != NONE) {
+        instruction |= funct & 0x3F;
+    }
+
+    return instruction;
+}
 
 static inline uint64_t signextend(const uint32_t val) {
     return (uint64_t)(int64_t)(int32_t)val;
