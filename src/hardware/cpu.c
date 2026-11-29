@@ -33,16 +33,33 @@ void execute(cpu_t* cpu, const m_instruction_t* instruction) {
                 case 0b100001: addu(cpu, instruction); break;
                 case 0b100010: sub(cpu, instruction); printf("execute sub : %lb\n", *instruction); break;
                 case 0b100011: subu(cpu, instruction); break;
-                // slt
-                // sltu
+                case 0b101010: slt(cpu, instruction); break;
+                case 0b101011: sltu(cpu, instruction); break;
                 case 0b100100: and(cpu, instruction); break;
-                // or
+                case 0b100101: or(cpu, instruction); break;
                 case 0b100110: xor(cpu, instruction); break;
-                // nor
-                // dadd
-                // daddu
-                // dsub
-                // dsubu
+                case 0b100111: nor(cpu, instruction); break;
+                case 0b101100: dadd(cpu, instruction); break;
+                case 0b101101: daddu(cpu, instruction); break;
+                case 0b101110: dsub(cpu, instruction); break;
+                case 0b101111: dsubu(cpu, instruction); break;
+
+                case 0b000000: sll(cpu, instruction); break;
+                case 0b000010: srl(cpu, instruction); break;
+                case 0b000011: sra(cpu, instruction); break;
+                case 0b000100: sllv(cpu, instruction); break;
+                case 0b000110: srlv(cpu, instruction); break;
+                case 0b000111: srav(cpu, instruction); break;
+                case 0b111000: dsll(cpu, instruction); break;
+                case 0b111010: dsrl(cpu, instruction); break;
+                case 0b111011: dsra(cpu, instruction); break;
+                case 0b010100: dsllv(cpu, instruction); break;
+                case 0b010110: dsrlv(cpu, instruction); break;
+                case 0b010111: dsrav(cpu, instruction); break;
+                case 0b111100: dsll32(cpu, instruction); break;
+                case 0b111110: dsrl32(cpu, instruction); break;
+                case 0b111111: dsra32(cpu, instruction); break;
+
                 case 0b010000: mfhi(cpu, instruction); break;
                 case 0b010010: mflo(cpu, instruction); break;
                 case 0b010001: mthi(cpu, instruction); break;
@@ -56,17 +73,15 @@ void execute(cpu_t* cpu, const m_instruction_t* instruction) {
         }
         case 0b001000: addi(cpu, instruction); printf("execute addi : %lb\n", *instruction); break;
         case 0b001001: addiu(cpu, instruction); break;
+        case 0b001010: slti(cpu, instruction); break;
+        case 0b001011: sltiu(cpu, instruction); break;
         case 0b001100: andi(cpu, instruction); break;
-        // slti
-        // sltiu
-        // andi
-        // ori
-        // xori
-        // daddi
-        // daddiu
+        case 0b001101: ori(cpu, instruction); break;
+        case 0b001110: xori(cpu, instruction); break;
+        case 0b011000: daddi(cpu, instruction); break;
+        case 0b011001: daddiu(cpu, instruction); break;
         case 0b000100: branch = beq(cpu, instruction); printf("execute beq : %lb\n", *instruction); break;
         case 0b010100: branch = beql(cpu, instruction); printf("execute beql : %lb\n", *instruction); break;
-        case 0b001110: xori(cpu, instruction); break;
 
         default: printf("Unimplemented opcode: %d\n", opcode(instruction));
     }
