@@ -3,8 +3,8 @@
 //
 // Emulator of a VR4300 CPU, a MIPS III ISA CPU
 
-#ifndef SLEN64_CPU_H
-#define SLEN64_CPU_H
+#ifndef SLEN64_VR4300_H
+#define SLEN64_VR4300_H
 
 #include <stdint.h>
 
@@ -52,7 +52,7 @@ typedef struct {
     uint8_t* data_cache;
 
     m_instruction_t* rom;
-} cpu_t;
+} vr4300_t;
 
 enum EXCEPTION {
     HELLO
@@ -62,18 +62,20 @@ enum EXCEPTION {
  * Initializes and clears CPU data
  * @return Pointer to CPU object
  */
-cpu_t* cpu_init();
+vr4300_t* cpu_init();
+
+inline void cycle(vr4300_t* cpu);
 
 /**
  * Executes an instruction and updates registers accordingly
  * @param cpu CPU to update and execute on
  * @param instruction 32-bit instruction word
  */
-inline void execute(cpu_t* cpu, const m_instruction_t* instruction);
+inline void execute(vr4300_t* cpu, const m_instruction_t* instruction);
 
 uint8_t* loadROM();
 
-inline m_instruction_t fetch(const cpu_t* cpu);
+inline m_instruction_t fetch(const vr4300_t* cpu);
 
 /**
  * Returns opcode of given instruction
@@ -135,7 +137,7 @@ inline uint16_t off(const m_instruction_t* instruction);
  * @param reg_idx Register index to retrieve pointer of
  * @return Pointer to a given register
  */
-inline m_register_t* reg(cpu_t* cpu, uint8_t reg_idx);
+inline m_register_t* reg(vr4300_t* cpu, uint8_t reg_idx);
 
 /*
  * CPU INSTRUCTIONS =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
@@ -151,55 +153,55 @@ inline m_register_t* reg(cpu_t* cpu, uint8_t reg_idx);
  * @param cpu CPU to execute instruction on
  * @param instruction addi instruction to execute
  */
-inline void addi(cpu_t* cpu, const m_instruction_t* instruction);
+inline void addi(vr4300_t* cpu, const m_instruction_t* instruction);
 /**
  * Performs unsigned addition on rs and immediate value and stores the result in rt
  * @param cpu CPU to execute instruction on
  * @param instruction addiu instruction to execute
  */
-inline void addiu(cpu_t* cpu, const m_instruction_t* instruction);
+inline void addiu(vr4300_t* cpu, const m_instruction_t* instruction);
 /**
  * Compares signed rs < immediate, if true, then sets rd to 1. Otherwise sets rt to 0
  * @param cpu CPU to execute instruction on
  * @param instruction slti instruction to execute
  */
-void slti(cpu_t* cpu, const m_instruction_t* instruction);
+void slti(vr4300_t* cpu, const m_instruction_t* instruction);
 /**
  * Compares unsigned rs < immediate, if true, then sets rd to 1. Otherwise sets rt to 0
  * @param cpu CPU to execute instruction on
  * @param instruction sltiu instruction to execute
  */
-inline void sltiu(cpu_t* cpu, const m_instruction_t* instruction);
+inline void sltiu(vr4300_t* cpu, const m_instruction_t* instruction);
 /**
  * Performs a bitwise AND operation on rs and immediate value and stores the result in rt
  * @param cpu CPU to execute instruction on
  * @param instruction andi instruction to execute
  */
-inline void andi(cpu_t* cpu, const m_instruction_t* instruction);
+inline void andi(vr4300_t* cpu, const m_instruction_t* instruction);
 /**
  * Performs a bitwise OR operation on rs and immediate value and stores the result in rt
  * @param cpu CPU to execute instruction on
  * @param instruction ori instruction to execute
  */
-inline void ori(cpu_t* cpu, const m_instruction_t* instruction);
+inline void ori(vr4300_t* cpu, const m_instruction_t* instruction);
 /**
  * Performs a bitwise XOR operation on rs and immediate value and stores the result in rt
  * @param cpu CPU to execute instruction on
  * @param instruction xori instruction to execute
  */
-inline void xori(cpu_t* cpu, const m_instruction_t* instruction);
+inline void xori(vr4300_t* cpu, const m_instruction_t* instruction);
 /**
  * Sign-extends the 16-bit immediate to 64 bits, and adds it to register rs. Stores the 64-bit result to register rt
  * @param cpu CPU to execute instruction on
  * @param instruction daddi instruction to execute
  */
-inline void daddi(cpu_t* cpu, const m_instruction_t* instruction);
+inline void daddi(vr4300_t* cpu, const m_instruction_t* instruction);
 /**
  * Sign-extends the 16-bit immediate to 64 bits, and adds it to register rs. Stores the 64-bit result to register rt
  * @param cpu CPU to execute instruction on
  * @param instruction daddiu instruction to execute
  */
-inline void daddiu(cpu_t* cpu, const m_instruction_t* instruction);
+inline void daddiu(vr4300_t* cpu, const m_instruction_t* instruction);
 
 // ALU Three-operand Type Instructions =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 
@@ -208,86 +210,86 @@ inline void daddiu(cpu_t* cpu, const m_instruction_t* instruction);
  * @param cpu CPU to execute instruction on
  * @param instruction add instruction to execute
  */
-inline void add(cpu_t* cpu, const m_instruction_t* instruction);
+inline void add(vr4300_t* cpu, const m_instruction_t* instruction);
 /**
  * Performs unsigned addition on rs and rt and stores the result in rd
  * @param cpu CPU to execute instruction on
  * @param instruction addu instruction to execute
  */
-inline void addu(cpu_t* cpu, const m_instruction_t* instruction);
+inline void addu(vr4300_t* cpu, const m_instruction_t* instruction);
 
 /**
  * Performs signed subtraction on rs and rt (rt - rs) and stores the result in rd
  * @param cpu CPU to execute instruction on
  * @param instruction sub instruction to execute
  */
-inline void sub(cpu_t* cpu, const m_instruction_t* instruction);
+inline void sub(vr4300_t* cpu, const m_instruction_t* instruction);
 /**
  * Performs unsigned subtraction on rs and rt (rt - rs) and stores the result in rd
  * @param cpu CPU to execute instruction on
  * @param instruction subu instruction to execute
  */
-inline void subu(cpu_t* cpu, const m_instruction_t* instruction);
+inline void subu(vr4300_t* cpu, const m_instruction_t* instruction);
 /**
  * Compares signed rs < rt, if true, then sets rd to 1. Otherwise sets rd to 0
  * @param cpu CPU to execute instruction on
  * @param instruction slt instruction to execute
  */
-inline void slt(cpu_t* cpu, const m_instruction_t* instruction);
+inline void slt(vr4300_t* cpu, const m_instruction_t* instruction);
 /**
  * Compares unsigned rs < rt, if true, then sets rd to 1. Otherwise sets rd to 0
  * @param cpu CPU to execute instruction on
  * @param instruction sltu instruction to execute
  */
-inline void sltu(cpu_t* cpu, const m_instruction_t* instruction);
+inline void sltu(vr4300_t* cpu, const m_instruction_t* instruction);
 /**
  * Performs a bitwise AND operation on rs and rt and stores the result in rd
  * @param cpu CPU to execute instruction on
  * @param instruction and instruction to execute
  */
-inline void and(cpu_t* cpu, const m_instruction_t* instruction);
+inline void and(vr4300_t* cpu, const m_instruction_t* instruction);
 /**
  * Performs a bitwise OR operation on rs and rt and stores the result in rd
  * @param cpu CPU to execute instruction on
  * @param instruction or instruction to execute
  */
-inline void or(cpu_t* cpu, const m_instruction_t* instruction);
+inline void or(vr4300_t* cpu, const m_instruction_t* instruction);
 /**
  * Performs a bitwise XOR operation on rs and rt and stores the result in rd
  * @param cpu CPU to execute instruction on
  * @param instruction xor instruction to execute
  */
-inline void xor(cpu_t* cpu, const m_instruction_t* instruction);
+inline void xor(vr4300_t* cpu, const m_instruction_t* instruction);
 /**
  * Performs a bitwise NOR operation on rs and rt and stores the result in rd
  * @param cpu CPU to execute instruction on
  * @param instruction nor instruction to execute
  */
-inline void nor(cpu_t* cpu, const m_instruction_t* instruction);
+inline void nor(vr4300_t* cpu, const m_instruction_t* instruction);
 /**
  * Adds the contents of registers rs and rt, and stores the 64-bit result to register rd.
  * @param cpu CPU to execute instruction on
  * @param instruction dadd instruction to execute
  */
-inline void dadd(cpu_t* cpu, const m_instruction_t* instruction);
+inline void dadd(vr4300_t* cpu, const m_instruction_t* instruction);
 /**
  * Adds the unsigned contents of registers rs and rt, and stores the 64-bit unsigned result to register rd.
  * @param cpu CPU to execute instruction on
  * @param instruction daddu instruction to execute
  */
-inline void daddu(cpu_t* cpu, const m_instruction_t* instruction);
+inline void daddu(vr4300_t* cpu, const m_instruction_t* instruction);
 /**
  * Subtracts the contents of register rt from register rs (rt - rs), and stores the 64-bit result to register rd.
  * @param cpu CPU to execute instruction on
  * @param instruction dsub instruction to execute
  */
-inline void dsub(cpu_t* cpu, const m_instruction_t* instruction);
+inline void dsub(vr4300_t* cpu, const m_instruction_t* instruction);
 /**
  * Subtracts the unsigned contents of register rt from register rs (rt - rs), and stores the unsigned 64-bit result to register rd.
  * @param cpu CPU to execute instruction on
  * @param instruction dsubu instruction to execute
  */
-inline void dsubu(cpu_t* cpu, const m_instruction_t* instruction);
+inline void dsubu(vr4300_t* cpu, const m_instruction_t* instruction);
 
 // Shift Instructions =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
 
@@ -296,61 +298,61 @@ inline void dsubu(cpu_t* cpu, const m_instruction_t* instruction);
  * @param cpu CPU to execute instruction on
  * @param instruction sll instruction to execute
  */
-inline void sll(cpu_t* cpu, const m_instruction_t* instruction);
+inline void sll(vr4300_t* cpu, const m_instruction_t* instruction);
 /**
  * Shifts the contents of register rt sa bits to the right, and inserts 0 to the high-order bits.
  * @param cpu CPU to execute instruction on
  * @param instruction srl instruction to execute
  */
-inline void srl(cpu_t* cpu, const m_instruction_t* instruction);
+inline void srl(vr4300_t* cpu, const m_instruction_t* instruction);
 /**
  * Shifts the contents of register rt sa bits to the right, and sign-extends the high-order bits.
  * @param cpu CPU to execute instruction on
  * @param instruction sra instruction to execute
  */
-inline void sra(cpu_t* cpu, const m_instruction_t* instruction);
+inline void sra(vr4300_t* cpu, const m_instruction_t* instruction);
 /**
  * Shifts the contents of register rt to the left and inserts 0 to the low-order bits.
  * The number of bits by which the register contents are to be shifted is specified by the low-order 5 bits of register rs.
  * @param cpu CPU to execute instruction on
  * @param instruction sllv instruction to execute
  */
-inline void sllv(cpu_t* cpu, const m_instruction_t* instruction);
+inline void sllv(vr4300_t* cpu, const m_instruction_t* instruction);
 /**
  * Shifts the contents of register rt to the right and inserts 0 to the high-order bits.
  * The number of bits by which the register contents are to be shifted is specified by the low-order 5 bits of register rs.
  * @param cpu CPU to execute instruction on
  * @param instruction srlv instruction to execute
  */
-inline void srlv(cpu_t* cpu, const m_instruction_t* instruction);
+inline void srlv(vr4300_t* cpu, const m_instruction_t* instruction);
 /**
  * Shifts the contents of register rt to the right and sign-extends the high-order bits.
  * The number of bits by which the register contents are to be shifted is specified by the low-order 5 bits of register rs.
  * @param cpu CPU to execute instruction on
  * @param instruction srav instruction to execute
  */
-inline void srav(cpu_t* cpu, const m_instruction_t* instruction);
+inline void srav(vr4300_t* cpu, const m_instruction_t* instruction);
 /**
  * Shifts the contents of register rt sa bits to the left, and inserts 0 to the low-order bits.
  * Stores the 64-bit result to register rd.
  * @param cpu CPU to execute instruction on
  * @param instruction dsll instruction to execute
  */
-inline void dsll(cpu_t* cpu, const m_instruction_t* instruction);
+inline void dsll(vr4300_t* cpu, const m_instruction_t* instruction);
 /**
  * Shifts the contents of register rt sa bits to the right, and inserts 0 to the high-order bits.
  * Stores the 64-bit result to register rd.
  * @param cpu CPU to execute instruction on
  * @param instruction dsrl instruction to execute
  */
-inline void dsrl(cpu_t* cpu, const m_instruction_t* instruction);
+inline void dsrl(vr4300_t* cpu, const m_instruction_t* instruction);
 /**
  * Shifts the contents of register rt sa bits to the right, and sign-extends the high-order bits.
  * Stores the 64-bit result to register rd.
  * @param cpu CPU to execute instruction on
  * @param instruction dsra instruction to execute
  */
-inline void dsra(cpu_t* cpu, const m_instruction_t* instruction);
+inline void dsra(vr4300_t* cpu, const m_instruction_t* instruction);
 /**
  * Shifts the contents of register rt to the left, and inserts 0 to the low-order bits.
  * The number of bits by which the register contents are to be shifted is specified by the low-order 6 bits of register rs.
@@ -358,7 +360,7 @@ inline void dsra(cpu_t* cpu, const m_instruction_t* instruction);
  * @param cpu CPU to execute instruction on
  * @param instruction dsllv instruction to execute
  */
-inline void dsllv(cpu_t* cpu, const m_instruction_t* instruction);
+inline void dsllv(vr4300_t* cpu, const m_instruction_t* instruction);
 /**
  * Shifts the contents of register rt to the right, and inserts 0 to the high-order bits.
  * The number of bits by which the register contents are to be shifted is specified by the low-order 6 bits of register rs.
@@ -366,7 +368,7 @@ inline void dsllv(cpu_t* cpu, const m_instruction_t* instruction);
  * @param cpu CPU to execute instruction on
  * @param instruction dslrv instruction to execute
  */
-inline void dsrlv(cpu_t* cpu, const m_instruction_t* instruction);
+inline void dsrlv(vr4300_t* cpu, const m_instruction_t* instruction);
 /**
  * Shifts the contents of register rt to the right, and sign-extends the high-order bits.
  * The number of bits by which the register contents are to be shifted is specified by the low-order 6 bits of register rs.
@@ -374,28 +376,28 @@ inline void dsrlv(cpu_t* cpu, const m_instruction_t* instruction);
  * @param cpu CPU to execute instruction on
  * @param instruction dsrav instruction to execute
  */
-inline void dsrav(cpu_t* cpu, const m_instruction_t* instruction);
+inline void dsrav(vr4300_t* cpu, const m_instruction_t* instruction);
 /**
  * Shifts the contents of register rt 32+sa bits to the left, and inserts 0 to the low-order bits.
  * Stores the 64-bit result to register rd
  * @param cpu CPU to execute instruction on
  * @param instruction dsll32 instruction to execute
  */
-inline void dsll32(cpu_t* cpu, const m_instruction_t* instruction);
+inline void dsll32(vr4300_t* cpu, const m_instruction_t* instruction);
 /**
  * Shifts the contents of register rt 32+sa bits to the right, and inserts 0 to the high-order bits.
  * Stores the 64-bit result to register rd
  * @param cpu CPU to execute instruction on
  * @param instruction dsrl32 instruction to execute
  */
-inline void dsrl32(cpu_t* cpu, const m_instruction_t* instruction);
+inline void dsrl32(vr4300_t* cpu, const m_instruction_t* instruction);
 /**
  * Shifts the contents of register rt 32+sa bits to the right, and sign-extends the high-order bits.
  * Stores the 64-bit result to register rd.
  * @param cpu CPU to execute instruction on
  * @param instruction dsra32 instruction to execute
  */
-inline void dsra32(cpu_t* cpu, const m_instruction_t* instruction);
+inline void dsra32(vr4300_t* cpu, const m_instruction_t* instruction);
 
 // Multiply/Divide Instructions =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
 
@@ -404,13 +406,13 @@ inline void dsra32(cpu_t* cpu, const m_instruction_t* instruction);
  * @param cpu CPU to execute instruction on
  * @param instruction mult instruction to execute
  */
-inline void mult(cpu_t* cpu, const m_instruction_t* instruction);
+inline void mult(vr4300_t* cpu, const m_instruction_t* instruction);
 /**
  * Performs unsigned multiplication on the rs and rt and stores the result in LO and HI registers
  * @param cpu CPU to execute instruction on
  * @param instruction multu instruction to execute
  */
-inline void multu(cpu_t* cpu, const m_instruction_t* instruction);
+inline void multu(vr4300_t* cpu, const m_instruction_t* instruction);
 /**
  * Divides the contents of register rs by the contents of register rt.
  * The operand is treated as a 32-bit signed integer.
@@ -418,7 +420,7 @@ inline void multu(cpu_t* cpu, const m_instruction_t* instruction);
  * @param cpu CPU to execute instruction on
  * @param instruction div instruction to execute
  */
-void div_s(cpu_t* cpu, const m_instruction_t* instruction);
+void div_s(vr4300_t* cpu, const m_instruction_t* instruction);
 /**
  * Divides the contents of register rs by the contents of register rt.
  * The operand is treated as a 32-bit unsigned integer.
@@ -426,45 +428,45 @@ void div_s(cpu_t* cpu, const m_instruction_t* instruction);
  * @param cpu CPU to execute instruction on
  * @param instruction divu instruction to execute
  */
-void divu(cpu_t* cpu, const m_instruction_t* instruction);
+void divu(vr4300_t* cpu, const m_instruction_t* instruction);
 /**
  * Moves the value from the given CPU high register to rd
  * @param cpu CPU to execute instruction on
  * @param instruction mfhi instruction to execute
  */
-void mfhi(cpu_t* cpu, const m_instruction_t* instruction);
+void mfhi(vr4300_t* cpu, const m_instruction_t* instruction);
 /**
  * Moves the value from the given CPU low register to rd
  * @param cpu CPU to execute instruction on
  * @param instruction mflo instruction to execute
  */
-void mflo(cpu_t* cpu, const m_instruction_t* instruction);
+void mflo(vr4300_t* cpu, const m_instruction_t* instruction);
 /**
  * Moves the value from rs to the CPU high register
  * @param cpu CPU to execute instruction on
  * @param instruction mthi instruction to execute
  */
-void mthi(cpu_t* cpu, const m_instruction_t* instruction);
+void mthi(vr4300_t* cpu, const m_instruction_t* instruction);
 /**
  * Moves the value from rs to the CPU low register
  * @param cpu CPU to execute instruction on
  * @param instruction mtlo instruction to execute
  */
-void mtlo(cpu_t* cpu, const m_instruction_t* instruction);
+void mtlo(vr4300_t* cpu, const m_instruction_t* instruction);
 /**
  * Multiplies the contents of register rs by the contents of register rt as a signed integer.
  * Stores the 128-bit result to special registers HI and LO
  * @param cpu CPU to execute instruction on
  * @param instruction dmult instruction to execute
  */
-void dmult(cpu_t* cpu, const m_instruction_t* instruction);
+void dmult(vr4300_t* cpu, const m_instruction_t* instruction);
 /**
  * Multiplies the contents of register rs by the contents of register rt as an unsigned integer.
  * Stores the 128-bit result to special registers HI and LO.
  * @param cpu CPU to execute instruction on
  * @param instruction dmultu instruction to execute
  */
-void dmultu(cpu_t* cpu, const m_instruction_t* instruction);
+void dmultu(vr4300_t* cpu, const m_instruction_t* instruction);
 /**
  * Divides the contents of register rs by the contents of register rt.
  * The operand is treated as a signed integer.
@@ -472,7 +474,7 @@ void dmultu(cpu_t* cpu, const m_instruction_t* instruction);
  * @param cpu CPU to execute instruction on
  * @param instruction ddiv instruction to execute
  */
-void ddiv(cpu_t* cpu, const m_instruction_t* instruction);
+void ddiv(vr4300_t* cpu, const m_instruction_t* instruction);
 /**
  * Divides the contents of register rs by the contents of register rt.
  * The operand is treated as an unsigned integer.
@@ -480,10 +482,12 @@ void ddiv(cpu_t* cpu, const m_instruction_t* instruction);
  * @param cpu CPU to execute instruction on
  * @param instruction ddivu instruction to execute
  */
-void ddivu(cpu_t* cpu, const m_instruction_t* instruction);
+void ddivu(vr4300_t* cpu, const m_instruction_t* instruction);
 
+// Jump/Branch Instructions =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
 
-void j(cpu_t* cpu, const m_instruction_t* instruction);
+void j(vr4300_t* cpu, const m_instruction_t* instruction);
+
 
 /**
  * Branches to an offset specified within the instruction and executes the delay slot instruction (instruction after beq)
@@ -491,7 +495,7 @@ void j(cpu_t* cpu, const m_instruction_t* instruction);
  * @param instruction beq instruction to execute
  * @return True if executed, false if not
  */
-inline uint8_t beq(cpu_t* cpu, const m_instruction_t* instruction);
+inline void beq(vr4300_t* cpu, const m_instruction_t* instruction);
 /**
  * Branches to an offset specified within the instruction and executes the delay slot instruction (instruction after beq).
  * Ignores delay slot instruction if false
@@ -499,7 +503,7 @@ inline uint8_t beq(cpu_t* cpu, const m_instruction_t* instruction);
  * @param instruction beq instruction to execute
  * @return True if executed, false if not
  */
-inline uint8_t beql(cpu_t* cpu, const m_instruction_t* instruction);
+inline void beql(vr4300_t* cpu, const m_instruction_t* instruction);
 
 // HELPERS =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 
@@ -511,62 +515,6 @@ static inline uint64_t signextend(uint32_t val);
 // QOL DEFINES =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 
 #define NONE 0xFFFFFFFF
-
-enum INSTRUCTION {
-
-    ADDI,
-    ADDIU,
-    SLTI,
-    SLTIU,
-    ANDI,
-    ORI,
-    XORI,
-    DADDI,
-    DADDIU,
-
-    ADD,
-    ADDU,
-    SUB,
-    SUBU,
-    SLT,
-    SLTU,
-    AND,
-    OR,
-    XOR,
-    NOR,
-    DADD,
-    DADDU,
-    DSUB,
-    DSUBU,
-
-    SLL,
-    SRL,
-    SRA,
-    SLLV,
-    SRLV,
-    SRAV,
-    DSLL,
-    DSRL,
-    DSRA,
-    DSLLV,
-    DSRLV,
-    DSRAV,
-    DSLL32,
-    DSRL32,
-    DSRA32,
-
-    MULT,
-    MULTU,
-    DIV,
-    DIVU,
-    MFHI,
-    MFLO,
-    MTHI,
-    MTLO,
-    DMULT,
-    DMULTU,
-    DDIV,
-};
 
 // OPCODES =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 #define ALU_OPCODE    0b000000
@@ -580,6 +528,8 @@ enum INSTRUCTION {
 #define XORI_OPCODE   0b001110
 #define DADDI_OPCODE  0b011000
 #define DADDIU_OPCODE 0b011001
+
+#define J_OPCODE      0b000011
 
 #define BEQ_OPCODE    0b000100
 #define BEQL_OPCODE   0b000101
@@ -664,4 +614,4 @@ enum INSTRUCTION {
 #define R30 cpu->registers[30]
 #define R31 cpu->registers[31]
 
-#endif //SLEN64_CPU_H
+#endif //SLEN64_VR4300_H

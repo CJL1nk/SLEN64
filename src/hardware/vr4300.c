@@ -2,17 +2,17 @@
 // Created by CJ on 6/17/26.
 //
 
-#include "cpu.h"
+#include "vr4300.h"
 
 #include <stdio.h>
 #include <stdlib.h>
 
-cpu_t* cpu_init() {
+vr4300_t* cpu_init() {
 
-    cpu_t* cpu = (cpu_t*) malloc(sizeof(cpu_t));
+    vr4300_t* cpu = (vr4300_t*) malloc(sizeof(vr4300_t));
 
     cpu->pc = 0;
-    cpu->next = 0;
+    cpu->next = 4;
     //cpu->rom = loadROM();
 
     cpu->instruction_cache = (uint8_t*) malloc(INSTRUCTION_CACHE_SIZE);
@@ -21,9 +21,17 @@ cpu_t* cpu_init() {
     return cpu;
 }
 
-void execute(cpu_t* cpu, const m_instruction_t* instruction) {
+void cycle(vr4300_t* cpu) {
 
-    int branch = 0;
+    // Get instruction from PC, increment next
+    const m_instruction_t instruction = fetch(cpu);
+    cpu->pc = cpu->next;
+    cpu->next += 4;
+
+    execute(cpu, &instruction);
+}
+
+void execute(vr4300_t* cpu, const m_instruction_t* instruction) {
 
     switch (opcode(instruction)) {
         case ALU_OPCODE: { // non-immediate basic arithmetic/logical
@@ -85,18 +93,13 @@ void execute(cpu_t* cpu, const m_instruction_t* instruction) {
         case XORI_OPCODE:   xori(cpu, instruction);   break;
         case DADDI_OPCODE:  daddi(cpu, instruction);  break;
         case DADDIU_OPCODE: daddiu(cpu, instruction); break;
-        case BEQ_OPCODE:    branch = beq(cpu, instruction);  break;
-        case BEQL_OPCODE:   branch = beql(cpu, instruction); break;
+
+        case J_OPCODE:      j(cpu, instruction);      break;
+        case BEQ_OPCODE:    beq(cpu, instruction);    break;
+        case BEQL_OPCODE:   beql(cpu, instruction);   break;
 
         default: printf("Unimplemented opcode: %d\n", opcode(instruction));
     }
-
-    if (branch) { // If branched, skip to next instruction in line, next fetch will make this update to the branched spot (expected with MIPS III)
-        cpu->next += 4;
-        return;
-    }
-    cpu->next = cpu->pc += 4;
-    cpu->pc = cpu->next;
 
     cpu->registers[0] = 0; // Lock 0 register to 0
 }
@@ -116,9 +119,9 @@ uint8_t* loadROM() {
 
 // REGISTER OPERATIONS =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 
-m_instruction_t fetch(const cpu_t* cpu) {
-    printf("Fetching instruction at address %ld\n", cpu->next/4);
-    return cpu->rom[cpu->next/4];
+m_instruction_t fetch(const vr4300_t* cpu) {
+    //printf("Fetching instruction at address %ld\n", cpu->next/4);
+    return cpu->rom[cpu->pc/4];
 }
 
 uint8_t opcode(const m_instruction_t* instruction) {
@@ -153,15 +156,19 @@ uint16_t off(const m_instruction_t* instruction) { // Same thing as imm, just re
     return (*instruction) & 0xFFFF;
 }
 
-m_register_t* reg(cpu_t* cpu, const uint8_t reg_idx) {
+uint32_t target(const m_instruction_t* instruction) {
+    return *instruction & 0x3FFFFFF; // 26 bits
+}
+
+m_register_t* reg(vr4300_t* cpu, const uint8_t reg_idx) {
     return &cpu->registers[reg_idx];
 }
 
-m_register_t* cop0_reg_from(cpu_t* cpu, const uint8_t reg_idx) {
+m_register_t* cop0_reg_from(vr4300_t* cpu, const uint8_t reg_idx) {
     return &cpu->cop0.registers[reg_idx];
 }
 
-m_register_t* cop1_reg_from(cpu_t* cpu, const uint8_t reg_idx) {
+m_register_t* cop1_reg_from(vr4300_t* cpu, const uint8_t reg_idx) {
     return &cpu->cop1.registers[reg_idx];
 }
 
@@ -174,112 +181,112 @@ m_register_t* cop1_reg_from(cpu_t* cpu, const uint8_t reg_idx) {
 
 // ALU Immediate Instructions =-=-=-=-=-=-=-=-=-==-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 
-void addi(cpu_t* cpu, const m_instruction_t* instruction) {
+void addi(vr4300_t* cpu, const m_instruction_t* instruction) {
     const int32_t result = (int32_t)*reg(cpu, rs(instruction)) + (int32_t)(int16_t)imm(instruction);
     *reg(cpu, rt(instruction)) = signextend(result);
 }
 
-void addiu(cpu_t* cpu, const m_instruction_t* instruction) {
+void addiu(vr4300_t* cpu, const m_instruction_t* instruction) {
     const uint32_t result = (uint32_t)*reg(cpu, rs(instruction)) + (int32_t)(int16_t)imm(instruction);
     *reg(cpu, rt(instruction)) = signextend(result);
 }
 
-void slti(cpu_t* cpu, const m_instruction_t* instruction) {
+void slti(vr4300_t* cpu, const m_instruction_t* instruction) {
     const int64_t result = (int64_t)*reg(cpu, rs(instruction)) < (int32_t)(int16_t)imm(instruction);
     *reg(cpu, rt(instruction)) = result;
 }
 
-void sltiu(cpu_t* cpu, const m_instruction_t* instruction) {
+void sltiu(vr4300_t* cpu, const m_instruction_t* instruction) {
     const uint64_t result = *reg(cpu, rs(instruction)) < (uint64_t)(int64_t)(int16_t)imm(instruction);
     *reg(cpu, rt(instruction)) = result;
 }
 
-void andi(cpu_t* cpu, const m_instruction_t* instruction) {
+void andi(vr4300_t* cpu, const m_instruction_t* instruction) {
     *reg(cpu, rt(instruction)) = *reg(cpu, rs(instruction)) & (uint64_t)imm(instruction);
 }
 
-void ori(cpu_t* cpu, const m_instruction_t* instruction) {
+void ori(vr4300_t* cpu, const m_instruction_t* instruction) {
     *reg(cpu, rt(instruction)) = *reg(cpu, rs(instruction)) | (uint64_t)imm(instruction);
 }
 
-void xori(cpu_t* cpu, const m_instruction_t* instruction) {
+void xori(vr4300_t* cpu, const m_instruction_t* instruction) {
     *reg(cpu, rt(instruction)) = *reg(cpu, rs(instruction)) ^ (uint64_t)imm(instruction);
 }
 
 // TODO: LUI
 
-void daddi(cpu_t* cpu, const m_instruction_t* instruction) {
+void daddi(vr4300_t* cpu, const m_instruction_t* instruction) {
     const int64_t result = (int64_t)*reg(cpu, rs(instruction)) + (int64_t)(int16_t)imm(instruction);
     *reg(cpu, rt(instruction)) = result;
 }
 
-void daddiu(cpu_t* cpu, const m_instruction_t* instruction) {
+void daddiu(vr4300_t* cpu, const m_instruction_t* instruction) {
     const uint64_t result = *reg(cpu, rs(instruction)) + (int64_t)(int16_t)imm(instruction);
     *reg(cpu, rt(instruction)) = result;
 }
 
 // ALU Three-operand Type Instructions =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 
-void add(cpu_t* cpu, const m_instruction_t* instruction) {
+void add(vr4300_t* cpu, const m_instruction_t* instruction) {
     const int32_t result = (int32_t)*reg(cpu, rs(instruction)) + (int32_t)*reg(cpu, rt(instruction));
     *reg(cpu, rd(instruction)) = signextend(result);
 }
 
-void addu(cpu_t* cpu, const m_instruction_t* instruction) {
+void addu(vr4300_t* cpu, const m_instruction_t* instruction) {
     const uint32_t result = (uint32_t)*reg(cpu, rs(instruction)) + (uint32_t)*reg(cpu, rt(instruction));
     *reg(cpu, rd(instruction)) = signextend(result);
 }
 
-void sub(cpu_t* cpu, const m_instruction_t* instruction) {
+void sub(vr4300_t* cpu, const m_instruction_t* instruction) {
     const int32_t result = (int32_t)*reg(cpu, rs(instruction)) - (int32_t)*reg(cpu, rt(instruction));
     *reg(cpu, rd(instruction)) = signextend(result);
 }
 
-void subu(cpu_t* cpu, const m_instruction_t* instruction) {
+void subu(vr4300_t* cpu, const m_instruction_t* instruction) {
     const uint32_t result = (uint32_t)*reg(cpu, rs(instruction)) - (uint32_t)*reg(cpu, rt(instruction));
     *reg(cpu, rd(instruction)) = signextend(result);
 }
 
-void slt(cpu_t* cpu, const m_instruction_t* instruction) {
+void slt(vr4300_t* cpu, const m_instruction_t* instruction) {
     *reg(cpu, rd(instruction)) = (int64_t)*reg(cpu, rs(instruction)) < (int64_t)*reg(cpu, rt(instruction));
 }
 
-void sltu(cpu_t* cpu, const m_instruction_t* instruction) {
+void sltu(vr4300_t* cpu, const m_instruction_t* instruction) {
     *reg(cpu, rd(instruction)) = *reg(cpu, rs(instruction)) < *reg(cpu, rt(instruction));
 }
 
-void and(cpu_t* cpu, const m_instruction_t* instruction) {
+void and(vr4300_t* cpu, const m_instruction_t* instruction) {
     *reg(cpu, rd(instruction)) = *reg(cpu, rs(instruction)) & *reg(cpu, rt(instruction));
 }
 
-void or(cpu_t* cpu, const m_instruction_t* instruction) {
+void or(vr4300_t* cpu, const m_instruction_t* instruction) {
     *reg(cpu, rd(instruction)) = *reg(cpu, rs(instruction)) | *reg(cpu, rt(instruction));
 }
 
-void xor(cpu_t* cpu, const m_instruction_t* instruction) {
+void xor(vr4300_t* cpu, const m_instruction_t* instruction) {
     *reg(cpu, rd(instruction)) = *reg(cpu, rs(instruction)) ^ *reg(cpu, rt(instruction));
 }
 
-void nor(cpu_t* cpu, const m_instruction_t* instruction) {
+void nor(vr4300_t* cpu, const m_instruction_t* instruction) {
     *reg(cpu, rd(instruction)) = ~(*reg(cpu, rs(instruction)) | *reg(cpu, rt(instruction)));
 }
 
-void dadd(cpu_t* cpu, const m_instruction_t* instruction) {
+void dadd(vr4300_t* cpu, const m_instruction_t* instruction) {
     const int64_t result = (int64_t)*reg(cpu, rs(instruction)) + (int64_t)*reg(cpu, rt(instruction));
     *reg(cpu, rd(instruction)) = result;
 }
 
-void daddu(cpu_t* cpu, const m_instruction_t* instruction) {
+void daddu(vr4300_t* cpu, const m_instruction_t* instruction) {
     const uint64_t result = *reg(cpu, rs(instruction)) + *reg(cpu, rt(instruction));
     *reg(cpu, rd(instruction)) = result;
 }
 
-void dsub(cpu_t* cpu, const m_instruction_t* instruction) {
+void dsub(vr4300_t* cpu, const m_instruction_t* instruction) {
     const int64_t result = (int64_t)*reg(cpu, rs(instruction)) - (int64_t)*reg(cpu, rt(instruction));
     *reg(cpu, rd(instruction)) = result;
 }
 
-void dsubu(cpu_t* cpu, const m_instruction_t* instruction) {
+void dsubu(vr4300_t* cpu, const m_instruction_t* instruction) {
     const uint64_t result = *reg(cpu, rs(instruction)) - *reg(cpu, rt(instruction));
     *reg(cpu, rd(instruction)) = result;
 }
@@ -288,90 +295,90 @@ void dsubu(cpu_t* cpu, const m_instruction_t* instruction) {
 
 // This stands for super lovely lady
 // A reference to my girlfriend
-void sll(cpu_t* cpu, const m_instruction_t* instruction) {
+void sll(vr4300_t* cpu, const m_instruction_t* instruction) {
     const uint32_t result = (uint32_t)*reg(cpu, rt(instruction)) << shamt(instruction);
     *reg(cpu, rd(instruction)) = signextend(result);
 }
 
-void srl(cpu_t* cpu, const m_instruction_t* instruction) {
+void srl(vr4300_t* cpu, const m_instruction_t* instruction) {
     const uint32_t result = (uint32_t)*reg(cpu, rt(instruction)) >> shamt(instruction);
     *reg(cpu, rd(instruction)) = signextend(result);
 }
 
-void sra(cpu_t* cpu, const m_instruction_t* instruction) {
+void sra(vr4300_t* cpu, const m_instruction_t* instruction) {
     const int32_t result = (int32_t)*reg(cpu, rt(instruction)) >> shamt(instruction);
     *reg(cpu, rd(instruction)) = signextend(result);
 }
 
-void sllv(cpu_t* cpu, const m_instruction_t* instruction) {
+void sllv(vr4300_t* cpu, const m_instruction_t* instruction) {
     const uint8_t shift = (uint8_t)*reg(cpu, rs(instruction)) & 0x1F;
     const uint32_t result = (uint32_t)*reg(cpu, rt(instruction)) << shift;
     *reg(cpu, rd(instruction)) = signextend(result);
 }
 
-void srlv(cpu_t* cpu, const m_instruction_t* instruction) {
+void srlv(vr4300_t* cpu, const m_instruction_t* instruction) {
     const uint8_t shift = (uint8_t)*reg(cpu, rs(instruction)) & 0x1F;
     const uint32_t result = (uint32_t)*reg(cpu, rt(instruction)) >> shift;
     *reg(cpu, rd(instruction)) = signextend(result);
 }
 
-void srav(cpu_t* cpu, const m_instruction_t* instruction) {
+void srav(vr4300_t* cpu, const m_instruction_t* instruction) {
     const uint8_t shift = (uint8_t)*reg(cpu, rs(instruction)) & 0x1F;
     const int32_t result = (int32_t)*reg(cpu, rt(instruction)) >> shift;
     *reg(cpu, rd(instruction)) = signextend(result);
 }
 
-void dsll(cpu_t* cpu, const m_instruction_t* instruction) {
+void dsll(vr4300_t* cpu, const m_instruction_t* instruction) {
     const uint64_t result = *reg(cpu, rt(instruction)) << shamt(instruction);
     *reg(cpu, rd(instruction)) = result;
 }
 
-void dsrl(cpu_t* cpu, const m_instruction_t* instruction) {
+void dsrl(vr4300_t* cpu, const m_instruction_t* instruction) {
     const uint64_t result = *reg(cpu, rt(instruction)) >> shamt(instruction);
     *reg(cpu, rd(instruction)) = result;
 }
 
-void dsra(cpu_t* cpu, const m_instruction_t* instruction) {
+void dsra(vr4300_t* cpu, const m_instruction_t* instruction) {
     const int64_t result = (int64_t)*reg(cpu, rt(instruction)) >> shamt(instruction);
     *reg(cpu, rd(instruction)) = (uint64_t)result;
 }
 
-void dsllv(cpu_t* cpu, const m_instruction_t* instruction) {
+void dsllv(vr4300_t* cpu, const m_instruction_t* instruction) {
     const uint8_t shift = (uint8_t)*reg(cpu, rs(instruction)) & 0x3F;
     const uint64_t result = *reg(cpu, rt(instruction)) << shift;
     *reg(cpu, rd(instruction)) = result;
 }
 
-void dsrlv(cpu_t* cpu, const m_instruction_t* instruction) {
+void dsrlv(vr4300_t* cpu, const m_instruction_t* instruction) {
     const uint8_t shift = (uint8_t)*reg(cpu, rs(instruction)) & 0x3F;
     const uint64_t result = *reg(cpu, rt(instruction)) >> shift;
     *reg(cpu, rd(instruction)) = result;
 }
 
-void dsrav(cpu_t* cpu, const m_instruction_t* instruction) {
+void dsrav(vr4300_t* cpu, const m_instruction_t* instruction) {
     const uint8_t shift = (uint8_t)*reg(cpu, rs(instruction)) & 0x3F;
     const int64_t result = (int64_t)*reg(cpu, rt(instruction)) >> shift;
     *reg(cpu, rd(instruction)) = (uint64_t)result;
 }
 
-void dsll32(cpu_t* cpu, const m_instruction_t* instruction) {
+void dsll32(vr4300_t* cpu, const m_instruction_t* instruction) {
     const uint64_t result = *reg(cpu, rt(instruction)) << (shamt(instruction) + 32);
     *reg(cpu, rd(instruction)) = result;
 }
 
-void dsrl32(cpu_t* cpu, const m_instruction_t* instruction) {
+void dsrl32(vr4300_t* cpu, const m_instruction_t* instruction) {
     const uint64_t result = *reg(cpu, rt(instruction)) >> (shamt(instruction) + 32);
     *reg(cpu, rd(instruction)) = result;
 }
 
-void dsra32(cpu_t* cpu, const m_instruction_t* instruction) {
+void dsra32(vr4300_t* cpu, const m_instruction_t* instruction) {
     const int64_t result = (int64_t)*reg(cpu, rt(instruction)) >> (shamt(instruction) + 32);
     *reg(cpu, rd(instruction)) = (uint64_t)result;
 }
 
 // Multiply/Divide Instructions =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
 
-void mult(cpu_t* cpu, const m_instruction_t* instruction) {
+void mult(vr4300_t* cpu, const m_instruction_t* instruction) {
     const int64_t x = (int32_t)*reg(cpu, rs(instruction));
     const int64_t y = (int32_t)*reg(cpu, rt(instruction));
     const int64_t result = x * y;
@@ -380,7 +387,7 @@ void mult(cpu_t* cpu, const m_instruction_t* instruction) {
     cpu->hi = signextend((uint32_t)(result >> 32));
 }
 
-void multu(cpu_t* cpu, const m_instruction_t* instruction) {
+void multu(vr4300_t* cpu, const m_instruction_t* instruction) {
     const uint64_t x = (uint32_t)*reg(cpu, rs(instruction));
     const uint64_t y = (uint32_t)*reg(cpu, rt(instruction));
     const uint64_t result = x * y;
@@ -389,7 +396,7 @@ void multu(cpu_t* cpu, const m_instruction_t* instruction) {
     cpu->hi = signextend((uint32_t)(result >> 32));
 }
 
-void div_s(cpu_t* cpu, const m_instruction_t* instruction) {
+void div_s(vr4300_t* cpu, const m_instruction_t* instruction) {
     const int32_t x = (int32_t)*reg(cpu, rs(instruction));
     const int32_t y = (int32_t)*reg(cpu, rt(instruction));
 
@@ -405,7 +412,7 @@ void div_s(cpu_t* cpu, const m_instruction_t* instruction) {
     }
 }
 
-void divu(cpu_t* cpu, const m_instruction_t* instruction) {
+void divu(vr4300_t* cpu, const m_instruction_t* instruction) {
     const uint32_t x = (uint32_t)*reg(cpu, rs(instruction));
     const uint32_t y = (uint32_t)*reg(cpu, rt(instruction));
 
@@ -418,23 +425,23 @@ void divu(cpu_t* cpu, const m_instruction_t* instruction) {
     }
 }
 
-void mfhi(cpu_t* cpu, const m_instruction_t* instruction) { // WARNING: Hazard https://n64brew.dev/wiki/MIPS_III_instructions
+void mfhi(vr4300_t* cpu, const m_instruction_t* instruction) { // WARNING: Hazard https://n64brew.dev/wiki/MIPS_III_instructions
     *reg(cpu, rd(instruction)) = cpu->hi;
 }
 
-void mflo(cpu_t* cpu, const m_instruction_t* instruction) { // WARNING: Hazard https://n64brew.dev/wiki/MIPS_III_instructions
+void mflo(vr4300_t* cpu, const m_instruction_t* instruction) { // WARNING: Hazard https://n64brew.dev/wiki/MIPS_III_instructions
     *reg(cpu, rd(instruction)) = cpu->lo;
 }
 
-void mthi(cpu_t* cpu, const m_instruction_t* instruction) {
+void mthi(vr4300_t* cpu, const m_instruction_t* instruction) {
     cpu->hi = *reg(cpu, rs(instruction));
 }
 
-void mtlo(cpu_t* cpu, const m_instruction_t* instruction) {
+void mtlo(vr4300_t* cpu, const m_instruction_t* instruction) {
     cpu->lo = *reg(cpu, rs(instruction));
 }
 
-void dmult(cpu_t* cpu, const m_instruction_t* instruction) {
+void dmult(vr4300_t* cpu, const m_instruction_t* instruction) {
     const __int128 x = (int64_t)*reg(cpu, rs(instruction));
     const __int128 y = (int64_t)*reg(cpu, rt(instruction));
     const __int128 result = x * y;
@@ -443,7 +450,7 @@ void dmult(cpu_t* cpu, const m_instruction_t* instruction) {
     cpu->hi = (uint64_t)((unsigned __int128)result >> 64);
 }
 
-void dmultu(cpu_t* cpu, const m_instruction_t* instruction) {
+void dmultu(vr4300_t* cpu, const m_instruction_t* instruction) {
     const unsigned __int128 x = *reg(cpu, rs(instruction));
     const unsigned __int128 y = *reg(cpu, rt(instruction));
     const unsigned __int128 result = x * y;
@@ -452,7 +459,7 @@ void dmultu(cpu_t* cpu, const m_instruction_t* instruction) {
     cpu->hi = (uint64_t)(result >> 64);
 }
 
-void ddiv(cpu_t* cpu, const m_instruction_t* instruction) {
+void ddiv(vr4300_t* cpu, const m_instruction_t* instruction) {
     const int64_t x = (int64_t)*reg(cpu, rs(instruction));
     const int64_t y = (int64_t)*reg(cpu, rt(instruction));
 
@@ -468,7 +475,7 @@ void ddiv(cpu_t* cpu, const m_instruction_t* instruction) {
     }
 }
 
-void ddivu(cpu_t* cpu, const m_instruction_t* instruction) {
+void ddivu(vr4300_t* cpu, const m_instruction_t* instruction) {
     const uint64_t x = *reg(cpu, rs(instruction));
     const uint64_t y = *reg(cpu, rt(instruction));
 
@@ -481,25 +488,23 @@ void ddivu(cpu_t* cpu, const m_instruction_t* instruction) {
     }
 }
 
-uint8_t beq(cpu_t* cpu, const m_instruction_t* instruction) {
-    if (*reg(cpu, rs(instruction)) == *reg(cpu, rt(instruction))) {
-        cpu->pc = (cpu->next) + ((int16_t)off(instruction) << 2);
-        return 1;
-    }
-    return 0;
+// Jump/Branch Instructions =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
+
+void j(vr4300_t* cpu, const m_instruction_t* instruction) {
+    cpu->next = (cpu->pc & 0xF0000000) | (target(instruction) << 2);
 }
 
-uint8_t beql(cpu_t* cpu, const m_instruction_t* instruction) {
+void beq(vr4300_t* cpu, const m_instruction_t* instruction) {
+    if (*reg(cpu, rs(instruction)) == *reg(cpu, rt(instruction))) {
+        cpu->next = (cpu->pc) + ((int16_t)off(instruction) << 2);
+    }
+}
+
+void beql(vr4300_t* cpu, const m_instruction_t* instruction) {
     if (*reg(cpu, rs(instruction)) == *reg(cpu, rt(instruction))) {
         cpu->pc = (cpu->next) + ((int16_t)off(instruction) << 2);
-        return 1;
     }
     cpu->pc += 4;
-    return 0;
-}
-
-void j(cpu_t* cpu, const m_instruction_t* instruction) {
-
 }
 
 // HELPERS =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=

@@ -6,5 +6,5 @@ set(CMAKE_C_STANDARD 23)
 include_directories(src/hardware)
 
 add_executable(SLEN64
-        src/hardware/cpu.c
+        src/hardware/vr4300.c
         src/main.c)

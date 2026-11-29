@@ -2,23 +2,23 @@
 // Created by CJ on 6/17/26.
 //
 
-#include "./hardware/cpu.h"
+#include "./hardware/vr4300.h"
 
 #include <stdlib.h>
 #include <stdio.h>
 
 int main() {
-    cpu_t* cpu = cpu_init();
+    vr4300_t* cpu = cpu_init();
 
-    m_instruction_t* instructions = (m_instruction_t*) malloc(1024 * sizeof(m_instruction_t));
+    m_instruction_t* instructions = (m_instruction_t*) malloc(12 * sizeof(m_instruction_t));
     cpu->rom = instructions;
 
     R1 = 0;
     R2 = 1;
     R3 = 2;
 
-    const m_instruction_t add_inst = create_instruction(0, 1, 2, 1, NONE, NONE, ADD_FUNCT);
-    const m_instruction_t sub_inst = create_instruction(0, 1, 2, 1, NONE, NONE, SUB_FUNCT);
+    const m_instruction_t add_inst = create_instruction(ALU_OPCODE, 1, 2, 1, NONE, NONE, ADD_FUNCT);
+    const m_instruction_t sub_inst = create_instruction(ALU_OPCODE, 1, 2, 1, NONE, NONE, SUB_FUNCT);
     const m_instruction_t beq_inst = create_instruction(BEQ_OPCODE, 1, 3, NONE, NONE, 5, NONE); // Branch forward 5
 
     instructions[0] = add_inst;
@@ -31,18 +31,15 @@ int main() {
     instructions[7] = sub_inst;
     instructions[8] = sub_inst;
     instructions[9] = sub_inst;
-    instructions[10] = add_inst; // THIS SHOULD SKIP?? BUG??
+    instructions[10] = add_inst;
     instructions[11] = add_inst;
 
 
-    for (int i = 0; i < 11; i++) {
-        m_instruction_t instruction = fetch(cpu);
-        if (instruction == 0) break;
-        execute(cpu, &instruction);
+    for (int i = 0; i < 12; i++) {
+        cycle(cpu);
     }
 
     printf("%ld\n", R1);
-
 
     /*m_register_t* r0 = reg_from(cpu, 0);
     m_register_t* r1 = reg_from(cpu, 1);
