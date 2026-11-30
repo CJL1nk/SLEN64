@@ -117,6 +117,12 @@ inline uint8_t shamt(const m_instruction_t* instruction);
  */
 inline uint8_t funct(const m_instruction_t* instruction);
 /**
+ * Returns subop code of given instruction
+ * @param instruction Instruction to retrieve function code from
+ * @return Function code of given instruction
+ */
+inline uint8_t subop(const m_instruction_t* instruction);
+/**
  * Returns 16-bit immediate value of given instruction
  * @param instruction Instruction to retrieve immediate value from
  * @return 16-bit immediate value of given instruction
@@ -165,7 +171,7 @@ inline void addiu(vr4300_t* cpu, const m_instruction_t* instruction);
  * @param cpu CPU to execute instruction on
  * @param instruction slti instruction to execute
  */
-void slti(vr4300_t* cpu, const m_instruction_t* instruction);
+inline void slti(vr4300_t* cpu, const m_instruction_t* instruction);
 /**
  * Compares unsigned rs < immediate, if true, then sets rd to 1. Otherwise sets rt to 0
  * @param cpu CPU to execute instruction on
@@ -515,7 +521,6 @@ inline void jalr(vr4300_t* cpu, const m_instruction_t* instruction);
 
 // Branch Instructions =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 
-
 /**
  * Branches to the branch address if register rs equals to rt.
  * @param cpu CPU to execute instruction on
@@ -540,6 +545,30 @@ inline void blez(vr4300_t* cpu, const m_instruction_t* instruction);
  * @param instruction bgtz instruction to execute
  */
 inline void bgtz(vr4300_t* cpu, const m_instruction_t* instruction);
+/**
+ * Branches to the branch address if register rs is less than 0
+ * @param cpu CPU to execute instruction on
+ * @param instruction bltz instruction to execute
+ */
+inline void bltz(vr4300_t* cpu, const m_instruction_t* instruction);
+/**
+ * Branches to the branch address if register rs is greater than 0
+ * @param cpu CPU to execute instruction on
+ * @param instruction bgez instruction to execute
+ */
+inline void bgez(vr4300_t* cpu, const m_instruction_t* instruction);
+/**
+ * Stores the address of the instruction following the delay slot to register r31 (link register), and branches to the branch address if register rs is less than 0.
+ * @param cpu CPU to execute instruction on
+ * @param instruction bltzal instruction to execute
+ */
+inline void bltzal(vr4300_t* cpu, const m_instruction_t* instruction);
+/**
+ * Stores the address of the instruction following the delay slot to register r31 (link register) and branches to the branch address if register rs is greater than 0.
+ * @param cpu CPU to execute instruction on
+ * @param instruction bgezal instruction to execute
+ */
+inline void bgezal(vr4300_t* cpu, const m_instruction_t* instruction);
 
 /**
  * Branches to an offset specified within the instruction and executes the delay slot instruction (instruction after beq).
@@ -552,7 +581,7 @@ inline void beql(vr4300_t* cpu, const m_instruction_t* instruction);
 // HELPERS =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 
 m_instruction_t create_instruction
-(uint32_t op, uint32_t rs, uint32_t rt, uint32_t rd, uint32_t shamt, uint32_t imm, uint32_t target, uint32_t funct);
+(uint32_t op, uint32_t rs, uint32_t rt, uint32_t rd, uint32_t shamt, uint32_t imm, uint32_t target, uint32_t funct, uint32_t subop);
 
 static inline uint64_t signextend(uint32_t val);
 
@@ -562,6 +591,7 @@ static inline uint64_t signextend(uint32_t val);
 
 // OPCODES =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 #define ALU_OPCODE    0b000000
+#define BRANCH_OPCODE 0b000001
 
 #define ADDI_OPCODE   0b001000
 #define ADDIU_OPCODE  0b001001
@@ -574,6 +604,7 @@ static inline uint64_t signextend(uint32_t val);
 #define DADDIU_OPCODE 0b011001
 
 // JR and JALR have the same opcode as ALU instructions
+// Unique functs too, so their calls are in the ALU funct switch
 #define J_OPCODE      0b000010
 #define JAL_OPCODE    0b000011
 #define JR_OPCODE     0b000000
@@ -632,6 +663,13 @@ static inline uint64_t signextend(uint32_t val);
 
 #define JR_FUNCT     0b001000
 #define JALR_FUNCT   0b001001
+
+// SUBOP CODES =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
+
+#define BLTZ_SUBOP   0b00000
+#define BGEZ_SUBOP   0b00001
+#define BLTZAL_SUBOP 0b10000
+#define BGEZAL_SUBOP 0b10001
 
 // REGISTER NAMES =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 // Assumes a variable named CPU is within scope
