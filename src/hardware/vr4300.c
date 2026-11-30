@@ -36,9 +36,9 @@ void execute(vr4300_t* cpu, const m_instruction_t* instruction) {
     switch (opcode(instruction)) {
         case ALU_OPCODE: { // non-immediate basic arithmetic/logical
             switch (funct(instruction)) {
-                case ADD_FUNCT:    add(cpu, instruction);    break;
+                case ADD_FUNCT:    add(cpu, instruction);   printf("add\n"); break;
                 case ADDU_FUNCT:   addu(cpu, instruction);   break;
-                case SUB_FUNCT:    sub(cpu, instruction);    break;
+                case SUB_FUNCT:    sub(cpu, instruction);   printf("sub\n"); break;
                 case SUBU_FUNCT:   subu(cpu, instruction);   break;
                 case SLT_FUNCT:    slt(cpu, instruction);    break;
                 case SLTU_FUNCT:   sltu(cpu, instruction);   break;
@@ -51,7 +51,7 @@ void execute(vr4300_t* cpu, const m_instruction_t* instruction) {
                 case DSUB_FUNCT:   dsub(cpu, instruction);   break;
                 case DSUBU_FUNCT:  dsubu(cpu, instruction);  break;
 
-                case SLL_FUNCT:    sll(cpu, instruction);    break;
+                case SLL_FUNCT:    sll(cpu, instruction);   printf("sll\n"); break;
                 case SRL_FUNCT:    srl(cpu, instruction);    break;
                 case SRA_FUNCT:    sra(cpu, instruction);    break;
                 case SLLV_FUNCT:   sllv(cpu, instruction);   break;
@@ -80,6 +80,9 @@ void execute(vr4300_t* cpu, const m_instruction_t* instruction) {
                 case DDIV_FUNCT:   ddiv(cpu, instruction);   break;
                 case DDIVU_FUNCT:  ddivu(cpu, instruction);  break;
 
+                case JR_FUNCT:     jr(cpu, instruction);    printf("jr\n"); break;
+                case JALR_FUNCT:   jalr(cpu, instruction);   break;
+
                 default: printf("Unimplemented funct: %d for opcode %d\n", funct(instruction), opcode(instruction));
             }
             break;
@@ -95,7 +98,12 @@ void execute(vr4300_t* cpu, const m_instruction_t* instruction) {
         case DADDIU_OPCODE: daddiu(cpu, instruction); break;
 
         case J_OPCODE:      j(cpu, instruction);      break;
-        case BEQ_OPCODE:    beq(cpu, instruction);    break;
+        case JAL_OPCODE:    jal(cpu, instruction);   printf("jal\n"); break;
+
+        case BEQ_OPCODE:    beq(cpu, instruction);   printf("beq\n"); break;
+        case BNE_OPCODE:    bne(cpu, instruction);    break;
+        case BLEZ_OPCODE:   blez(cpu, instruction);   break;
+        case BGTZ_OPCODE:   bgtz(cpu, instruction);   break;
         case BEQL_OPCODE:   beql(cpu, instruction);   break;
 
         default: printf("Unimplemented opcode: %d\n", opcode(instruction));
@@ -175,7 +183,6 @@ m_register_t* cop1_reg_from(vr4300_t* cpu, const uint8_t reg_idx) {
 /*
  * CPU INSTRUCTIONS =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
  * TODO: Handle overflows
- * TODO: Verify correctness of delay slot logic (BEQ)
  * TODO: Fix SUB and such as (INT32_MIN - 1) is undefined behavior. Same with double-word operations
  */
 
@@ -488,14 +495,48 @@ void ddivu(vr4300_t* cpu, const m_instruction_t* instruction) {
     }
 }
 
-// Jump/Branch Instructions =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
+// Jump Instructions =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 
 void j(vr4300_t* cpu, const m_instruction_t* instruction) {
     cpu->next = (cpu->pc & 0xF0000000) | (target(instruction) << 2);
 }
 
+void jal(vr4300_t* cpu, const m_instruction_t* instruction) {
+    cpu->registers[31] = signextend(cpu->next);
+    cpu->next = (cpu->pc & 0xF0000000) | (target(instruction) << 2);
+}
+
+void jr(vr4300_t* cpu, const m_instruction_t* instruction) {
+    cpu->next = *reg(cpu, rs(instruction));
+}
+
+void jalr(vr4300_t* cpu, const m_instruction_t* instruction) {
+    *reg(cpu, rd(instruction)) = signextend(cpu->next);
+    cpu->next = *reg(cpu, rs(instruction));
+}
+
+// Branch Instructions =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
+
 void beq(vr4300_t* cpu, const m_instruction_t* instruction) {
     if (*reg(cpu, rs(instruction)) == *reg(cpu, rt(instruction))) {
+        cpu->next = (cpu->pc) + ((int16_t)off(instruction) << 2);
+    }
+}
+
+void bne(vr4300_t* cpu, const m_instruction_t* instruction) {
+    if (*reg(cpu, rs(instruction)) != *reg(cpu, rt(instruction))) {
+        cpu->next = (cpu->pc) + ((int16_t)off(instruction) << 2);
+    }
+}
+
+void blez(vr4300_t* cpu, const m_instruction_t* instruction) {
+    if ((int64_t)*reg(cpu, rs(instruction)) <= 0) {
+        cpu->next = (cpu->pc) + ((int16_t)off(instruction) << 2);
+    }
+}
+
+void bgtz(vr4300_t* cpu, const m_instruction_t* instruction) {
+    if ((int64_t)*reg(cpu, rs(instruction)) > 0) {
         cpu->next = (cpu->pc) + ((int16_t)off(instruction) << 2);
     }
 }
@@ -510,7 +551,7 @@ void beql(vr4300_t* cpu, const m_instruction_t* instruction) {
 // HELPERS =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 
 m_instruction_t create_instruction
-(const uint32_t op, const uint32_t rs, const uint32_t rt, const uint32_t rd, const uint32_t shamt, const uint32_t imm, const uint32_t funct)
+(const uint32_t op, const uint32_t rs, const uint32_t rt, const uint32_t rd, const uint32_t shamt, const uint32_t imm, const uint32_t target, const uint32_t funct)
 {
     m_instruction_t instruction = 0;
 
@@ -531,6 +572,9 @@ m_instruction_t create_instruction
     }
     if (imm != NONE) {
         instruction |= imm & 0xFFFF;
+    }
+    if (target != NONE) {
+        instruction |= target & 0x3FFFFFF;
     }
     if (funct != NONE) {
         instruction |= funct & 0x3F;

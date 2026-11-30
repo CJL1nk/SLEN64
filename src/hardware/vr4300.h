@@ -55,7 +55,7 @@ typedef struct {
 } vr4300_t;
 
 enum EXCEPTION {
-    HELLO
+    SYSCALL,
 };
 
 /**
@@ -420,7 +420,7 @@ inline void multu(vr4300_t* cpu, const m_instruction_t* instruction);
  * @param cpu CPU to execute instruction on
  * @param instruction div instruction to execute
  */
-void div_s(vr4300_t* cpu, const m_instruction_t* instruction);
+inline void div_s(vr4300_t* cpu, const m_instruction_t* instruction);
 /**
  * Divides the contents of register rs by the contents of register rt.
  * The operand is treated as a 32-bit unsigned integer.
@@ -428,45 +428,45 @@ void div_s(vr4300_t* cpu, const m_instruction_t* instruction);
  * @param cpu CPU to execute instruction on
  * @param instruction divu instruction to execute
  */
-void divu(vr4300_t* cpu, const m_instruction_t* instruction);
+inline void divu(vr4300_t* cpu, const m_instruction_t* instruction);
 /**
  * Moves the value from the given CPU high register to rd
  * @param cpu CPU to execute instruction on
  * @param instruction mfhi instruction to execute
  */
-void mfhi(vr4300_t* cpu, const m_instruction_t* instruction);
+inline void mfhi(vr4300_t* cpu, const m_instruction_t* instruction);
 /**
  * Moves the value from the given CPU low register to rd
  * @param cpu CPU to execute instruction on
  * @param instruction mflo instruction to execute
  */
-void mflo(vr4300_t* cpu, const m_instruction_t* instruction);
+inline void mflo(vr4300_t* cpu, const m_instruction_t* instruction);
 /**
  * Moves the value from rs to the CPU high register
  * @param cpu CPU to execute instruction on
  * @param instruction mthi instruction to execute
  */
-void mthi(vr4300_t* cpu, const m_instruction_t* instruction);
+inline void mthi(vr4300_t* cpu, const m_instruction_t* instruction);
 /**
  * Moves the value from rs to the CPU low register
  * @param cpu CPU to execute instruction on
  * @param instruction mtlo instruction to execute
  */
-void mtlo(vr4300_t* cpu, const m_instruction_t* instruction);
+inline void mtlo(vr4300_t* cpu, const m_instruction_t* instruction);
 /**
  * Multiplies the contents of register rs by the contents of register rt as a signed integer.
  * Stores the 128-bit result to special registers HI and LO
  * @param cpu CPU to execute instruction on
  * @param instruction dmult instruction to execute
  */
-void dmult(vr4300_t* cpu, const m_instruction_t* instruction);
+inline void dmult(vr4300_t* cpu, const m_instruction_t* instruction);
 /**
  * Multiplies the contents of register rs by the contents of register rt as an unsigned integer.
  * Stores the 128-bit result to special registers HI and LO.
  * @param cpu CPU to execute instruction on
  * @param instruction dmultu instruction to execute
  */
-void dmultu(vr4300_t* cpu, const m_instruction_t* instruction);
+inline void dmultu(vr4300_t* cpu, const m_instruction_t* instruction);
 /**
  * Divides the contents of register rs by the contents of register rt.
  * The operand is treated as a signed integer.
@@ -474,7 +474,7 @@ void dmultu(vr4300_t* cpu, const m_instruction_t* instruction);
  * @param cpu CPU to execute instruction on
  * @param instruction ddiv instruction to execute
  */
-void ddiv(vr4300_t* cpu, const m_instruction_t* instruction);
+inline void ddiv(vr4300_t* cpu, const m_instruction_t* instruction);
 /**
  * Divides the contents of register rs by the contents of register rt.
  * The operand is treated as an unsigned integer.
@@ -482,33 +482,77 @@ void ddiv(vr4300_t* cpu, const m_instruction_t* instruction);
  * @param cpu CPU to execute instruction on
  * @param instruction ddivu instruction to execute
  */
-void ddivu(vr4300_t* cpu, const m_instruction_t* instruction);
+inline void ddivu(vr4300_t* cpu, const m_instruction_t* instruction);
 
-// Jump/Branch Instructions =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
+// Jump Instructions =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 
-void j(vr4300_t* cpu, const m_instruction_t* instruction);
+/**
+ * Shifts the 26-bit target address 2 bits to the left, and jumps to the address coupled with the high-order 4 bits of the PC, delayed by one instruction.
+ * @param cpu CPU to execute instruction on
+ * @param instruction j instruction to execute
+ */
+inline void j(vr4300_t* cpu, const m_instruction_t* instruction);
+/**
+ * Shifts the 26-bit target address 2 bits to the left, and jumps to the address coupled with the high-order 4 bits of the PC, delayed by one instruction.
+ * Stores the address of the instruction following the delay slot to r31 (link register).
+ * @param cpu CPU to execute instruction on
+ * @param instruction jal instruction to execute
+ */
+inline void jal(vr4300_t* cpu, const m_instruction_t* instruction);
+/**
+ * Jumps to the address of register rs, delayed by one instruction.
+ * @param cpu CPU to execute instruction on
+ * @param instruction jr instruction to execute
+ */
+inline void jr(vr4300_t* cpu, const m_instruction_t* instruction);
+/**
+ * Jumps to the address of register rs, delayed by one instruction.
+ * Stores the address of the instruction following the delay slot to register rd.
+ * @param cpu CPU to execute instruction on
+ * @param instruction jalr instruction to execute
+ */
+inline void jalr(vr4300_t* cpu, const m_instruction_t* instruction);
+
+// Branch Instructions =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 
 
 /**
- * Branches to an offset specified within the instruction and executes the delay slot instruction (instruction after beq)
+ * Branches to the branch address if register rs equals to rt.
  * @param cpu CPU to execute instruction on
  * @param instruction beq instruction to execute
- * @return True if executed, false if not
  */
 inline void beq(vr4300_t* cpu, const m_instruction_t* instruction);
+/**
+ * Branches to the branch address if register rs is not equal to rt.
+ * @param cpu CPU to execute instruction on
+ * @param instruction bne instruction to execute
+ */
+inline void bne(vr4300_t* cpu, const m_instruction_t* instruction);
+/**
+ * Branches to the branch address if register rs is less than (or equal to?) 0
+ * @param cpu CPU to execute instruction on
+ * @param instruction blez instruction to execute
+ */
+inline void blez(vr4300_t* cpu, const m_instruction_t* instruction);
+/**
+ * Branches to the branch address if register rs is greater than 0.
+ * @param cpu CPU to execute instruction on
+ * @param instruction bgtz instruction to execute
+ */
+inline void bgtz(vr4300_t* cpu, const m_instruction_t* instruction);
+
 /**
  * Branches to an offset specified within the instruction and executes the delay slot instruction (instruction after beq).
  * Ignores delay slot instruction if false
  * @param cpu CPU to execute instruction on
- * @param instruction beq instruction to execute
- * @return True if executed, false if not
+ * @param instruction beql instruction to execute
  */
 inline void beql(vr4300_t* cpu, const m_instruction_t* instruction);
 
 // HELPERS =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 
 m_instruction_t create_instruction
-(uint32_t op, uint32_t rs, uint32_t rt, uint32_t rd, uint32_t shamt, uint32_t imm, uint32_t funct);
+(uint32_t op, uint32_t rs, uint32_t rt, uint32_t rd, uint32_t shamt, uint32_t imm, uint32_t target, uint32_t funct);
 
 static inline uint64_t signextend(uint32_t val);
 
@@ -529,10 +573,17 @@ static inline uint64_t signextend(uint32_t val);
 #define DADDI_OPCODE  0b011000
 #define DADDIU_OPCODE 0b011001
 
-#define J_OPCODE      0b000011
+// JR and JALR have the same opcode as ALU instructions
+#define J_OPCODE      0b000010
+#define JAL_OPCODE    0b000011
+#define JR_OPCODE     0b000000
+#define JALR_OPCODE   0b000000
 
 #define BEQ_OPCODE    0b000100
-#define BEQL_OPCODE   0b000101
+#define BNE_OPCODE    0b000101
+#define BLEZ_OPCODE   0b000110
+#define BGTZ_OPCODE   0b000111
+#define BEQL_OPCODE   0b010100
 
 // FUNCT CODES =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 #define ADD_FUNCT    0b100000
@@ -578,6 +629,9 @@ static inline uint64_t signextend(uint32_t val);
 #define DMULTU_FUNCT 0b011101
 #define DDIV_FUNCT   0b011110
 #define DDIVU_FUNCT  0b011111
+
+#define JR_FUNCT     0b001000
+#define JALR_FUNCT   0b001001
 
 // REGISTER NAMES =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 // Assumes a variable named CPU is within scope
